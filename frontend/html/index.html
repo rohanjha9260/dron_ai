@@ -233,6 +233,14 @@
             height: 2.5px;
             background: var(--brand-green);
             border-radius: 2px;
+            transition: all 0.2s ease;
+        }
+
+        #home,
+        #features,
+        #how-it-works,
+        #about {
+            scroll-margin-top: 96px;
         }
 
         .navbar-right {
@@ -266,18 +274,36 @@
             background: var(--brand-green-light);
         }
 
-        .btn-dashboard-pill {
+        .auth-nav-group {
             display: inline-flex;
             align-items: center;
-            gap: 0.55rem;
-            background: var(--brand-green);
-            color: #FFFFFF;
-            padding: 0.65rem 1.45rem;
+            gap: 0.75rem;
+        }
+
+        .btn-dashboard-pill,
+        .btn-nav-outline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            min-height: 42px;
+            padding: 0.55rem 1.35rem;
+            min-width: 112px;
+            box-sizing: border-box;
             border-radius: 9px;
             font-size: 0.92rem;
             font-weight: 600;
+            line-height: 1.25;
             text-decoration: none;
+            cursor: pointer;
             transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn-dashboard-pill {
+            background: var(--brand-green);
+            color: #FFFFFF;
+            border: 1px solid var(--brand-green);
             box-shadow: 0 2px 6px rgba(22, 163, 74, 0.2);
         }
 
@@ -288,32 +314,16 @@
 
         .btn-dashboard-pill:hover {
             background: var(--brand-green-dark);
+            border-color: var(--brand-green-dark);
             transform: translateY(-1px);
             box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
             color: #FFFFFF;
         }
 
-        .auth-nav-group {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.65rem;
-        }
-
         .btn-nav-outline {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
             background: #FFFFFF;
             color: var(--text-dark);
             border: 1px solid var(--border-card);
-            padding: 0.62rem 1.15rem;
-            border-radius: 9px;
-            font-size: 0.90rem;
-            font-weight: 600;
-            text-decoration: none;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-family: inherit;
         }
 
         .btn-nav-outline:hover {
@@ -907,7 +917,7 @@
             <!-- Center Navigation Links -->
             <ul class="dron-nav-list">
                 <li class="dron-nav-item active">
-                    <a href="index.html" class="dron-nav-link">Home</a>
+                    <a href="#home" class="dron-nav-link">Home</a>
                 </li>
                 <li class="dron-nav-item">
                     <a href="#features" class="dron-nav-link">Features</a>
@@ -927,11 +937,6 @@
                     <span class="status-indicator-dot" id="system-status-dot"></span>
                     <span class="status-indicator-text" id="system-status-text">CHECKING...</span>
                 </div>
-
-                <!-- Theme / Brightness Icon -->
-                <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle theme">
-                    <i class="fa-regular fa-sun"></i>
-                </button>
 
                 <!-- Action Controls: Unauthenticated (Sign In / Sign Up) -->
                 <div class="auth-nav-group" id="nav-unauth-group">
@@ -966,7 +971,7 @@
     <main class="landing-wrap">
 
         <!-- 1. Hero Section -->
-        <section class="hero-section">
+        <section class="hero-section" id="home">
             <div class="hero-grid">
                 
                 <!-- Hero Left: Text & CTAs -->
@@ -1284,6 +1289,78 @@
                         };
                     }
                 });
+            }
+
+            // ── Dynamic Navigation Underline Switcher & Scrollspy ──
+            const navItems = document.querySelectorAll(".dron-nav-list .dron-nav-item");
+            const navLinks = document.querySelectorAll(".dron-nav-list .dron-nav-link");
+
+            function setActiveNavItem(targetHash) {
+                const normalized = (targetHash === "#" || !targetHash) ? "#home" : targetHash;
+                navItems.forEach(item => {
+                    const link = item.querySelector(".dron-nav-link");
+                    if (!link) return;
+                    const href = link.getAttribute("href");
+                    if (href === normalized) {
+                        item.classList.add("active");
+                    } else {
+                        item.classList.remove("active");
+                    }
+                });
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener("click", function(e) {
+                    const href = this.getAttribute("href");
+                    if (href && href.startsWith("#")) {
+                        e.preventDefault();
+                        setActiveNavItem(href);
+                        const targetId = href.substring(1);
+                        const targetEl = document.getElementById(targetId);
+                        if (targetId === "home") {
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                            if (window.history && window.history.pushState) {
+                                history.pushState(null, "", "#home");
+                            }
+                        } else if (targetEl) {
+                            targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                            if (window.history && window.history.pushState) {
+                                history.pushState(null, "", href);
+                            }
+                        }
+                    }
+                });
+            });
+
+            // Scrollspy: update active indicator dynamically during scrolling
+            const sectionElements = ["home", "features", "how-it-works", "about"]
+                .map(id => document.getElementById(id))
+                .filter(Boolean);
+
+            if ("IntersectionObserver" in window && sectionElements.length > 0) {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            setActiveNavItem(`#${entry.target.id}`);
+                        }
+                    });
+                }, {
+                    root: null,
+                    rootMargin: "-20% 0px -65% 0px",
+                    threshold: 0
+                });
+
+                sectionElements.forEach(el => observer.observe(el));
+
+                window.addEventListener("scroll", () => {
+                    if (window.scrollY < 80) {
+                        setActiveNavItem("#home");
+                    }
+                }, { passive: true });
+            }
+
+            if (window.location.hash) {
+                setActiveNavItem(window.location.hash);
             }
 
             // Initial state evaluation
