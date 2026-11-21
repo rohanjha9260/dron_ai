@@ -75,7 +75,12 @@ async function apiRequest(endpoint, options = {}) {
         }
 
         if (!response.ok) {
-            const errorMessage = data.error || data.msg || data.message || `Request failed with status ${response.status}`;
+            const errVal = data.error;
+            const errorMessage = (typeof errVal === "object" && errVal !== null ? errVal.message : null)
+                || (typeof errVal === "string" ? errVal : null)
+                || data.msg
+                || data.message
+                || `Request failed with status ${response.status}`;
             throw new Error(errorMessage);
         }
 

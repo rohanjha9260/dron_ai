@@ -10,14 +10,16 @@ Endpoints:
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models.user import User
 from app.services import auth_service
+from app.utils.helpers import error_response
 
 auth_bp = Blueprint("auth", __name__)
 
 
 @auth_bp.route("/register", methods=["POST"])
+@limiter.limit("10 per minute")
 def register():
     """
     Register a new student.
@@ -38,21 +40,22 @@ def register():
     """
     data = request.get_json(silent=True)
     if not data:
-        return jsonify({"error": "Request body must be valid JSON"}), 400
+        return error_response("Request body must be valid JSON", 400)
 
     try:
         result = auth_service.register_student(data)
     except ValueError as exc:
         reason = str(exc)
         if reason == "email_taken":
-            return jsonify({"error": "Email already registered"}), 409
+            return error_response("Email already registered", 409)
         # missing_fields or any other validation error
-        return jsonify({"error": "Missing required fields: email, password, full_name"}), 400
+        return error_response("Missing required fields: email, password, full_name", 400)
 
     return jsonify(result), 201
 
 
 @auth_bp.route("/login", methods=["POST"])
+@limiter.limit("10 per minute")
 def login():
     """
     Authenticate student and issue JWT.
@@ -70,18 +73,18 @@ def login():
     """
     data = request.get_json(silent=True)
     if not data:
-        return jsonify({"error": "Request body must be valid JSON"}), 400
+        return error_response("Request body must be valid JSON", 400)
 
     email = data.get("email")
     password = data.get("password")
 
     if not email or not password:
-        return jsonify({"error": "email and password are required"}), 400
+        return error_response("email and password are required", 400)
 
     try:
         result = auth_service.authenticate_student(email, password)
     except ValueError:
-        return jsonify({"error": "Invalid credentials"}), 401
+        return error_response("Invalid credentials", 401)
 
     return jsonify(result), 200
 

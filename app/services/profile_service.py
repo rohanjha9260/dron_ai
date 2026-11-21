@@ -10,6 +10,13 @@ Handles:
 from typing import Optional, Dict, Any
 from app.extensions import db
 from app.models import User, AcademicHistory, PlatformLink, SkillVector
+from app.utils.sanitizer import (
+    sanitize_string,
+    sanitize_username,
+    sanitize_url,
+    sanitize_cgpa,
+    sanitize_attendance,
+)
 
 
 def get_student_profile(student_id: int) -> Optional[Dict[str, Any]]:
@@ -86,7 +93,7 @@ def update_student_profile(student_id: int, data: Dict[str, Any]) -> Dict[str, A
         full_name = data["full_name"]
         if not isinstance(full_name, str) or not full_name.strip():
             raise ValueError("full_name must be a non-empty string")
-        user.full_name = full_name.strip()
+        user.full_name = sanitize_string(full_name)
 
     if "cohort_year" in data:
         cohort_year = data["cohort_year"]
@@ -97,7 +104,7 @@ def update_student_profile(student_id: int, data: Dict[str, Any]) -> Dict[str, A
 
     if "academic_branch" in data:
         branch = data["academic_branch"]
-        user.academic_branch = branch.strip() if isinstance(branch, str) else None
+        user.academic_branch = sanitize_string(branch) if isinstance(branch, str) else None
 
     # 2. Upsert semester-wise academic records
     if "academics" in data:
@@ -185,32 +192,28 @@ def update_student_profile(student_id: int, data: Dict[str, Any]) -> Dict[str, A
             pl = PlatformLink(student_id=student_id)
             db.session.add(pl)
 
-        if "github_username" in link_data:
-            pl.github_username = (
-                link_data["github_username"].strip()
-                if isinstance(link_data["github_username"], str)
-                else None
-            )
-        elif "github_handle" in link_data:
-            pl.github_username = (
-                link_data["github_handle"].strip()
-                if isinstance(link_data["github_handle"], str)
-                else None
-            )
+        raw_gh = link_data.get("github_username")
+        if raw_gh is None:
+            raw_gh = link_data.get("github_handle")
+        if raw_gh is not None:
+            if isinstance(raw_gh, str) and raw_gh.strip():
+                pl.github_username = sanitize_username(raw_gh.strip())
+            else:
+                pl.github_username = None
 
         if "leetcode_username" in link_data:
-            pl.leetcode_username = (
-                link_data["leetcode_username"].strip()
-                if isinstance(link_data["leetcode_username"], str)
-                else None
-            )
+            raw_lc = link_data["leetcode_username"]
+            if isinstance(raw_lc, str) and raw_lc.strip():
+                pl.leetcode_username = sanitize_username(raw_lc.strip())
+            else:
+                pl.leetcode_username = None
 
         if "linkedin_url" in link_data:
-            pl.linkedin_url = (
-                link_data["linkedin_url"].strip()
-                if isinstance(link_data["linkedin_url"], str)
-                else None
-            )
+            raw_li = link_data["linkedin_url"]
+            if isinstance(raw_li, str) and raw_li.strip():
+                pl.linkedin_url = sanitize_url(raw_li.strip())
+            else:
+                pl.linkedin_url = None
 
     # 4. Upsert Skill Vector
     skill_data = data.get("skills")

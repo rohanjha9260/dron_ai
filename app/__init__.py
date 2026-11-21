@@ -7,9 +7,10 @@ and support multiple configuration environments (dev/test/prod).
 The create_app() function:
 1. Instantiates the Flask application
 2. Loads environment-specific configuration
-3. Initializes extensions (SQLAlchemy, JWT, Rate Limiter)
-4. Loads ML models into memory (singleton, loaded once)
-5. Registers all API blueprints
+3. Initializes extensions (SQLAlchemy, JWT, Rate Limiter, CORS)
+4. Configures centralized JSON error handlers
+5. Loads ML models into memory (singleton, loaded once)
+6. Registers all API blueprints
 """
 
 from flask import Flask, jsonify
@@ -38,7 +39,27 @@ def create_app(config_name="development"):
     db.init_app(app)
     jwt.init_app(app)
     limiter.init_app(app)
-    CORS(app)
+
+    # Configure CORS policy
+    cors_origins = app.config.get(
+        "CORS_ORIGINS",
+        [
+            "http://localhost:8000",
+            "http://127.0.0.1:8000",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ],
+    )
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": cors_origins}},
+        supports_credentials=True,
+        methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization", "Accept"],
+    )
+
+    # Register centralized JSON error handlers
+    _register_error_handlers(app)
 
     # Load ML models into memory (singleton pattern)
     with app.app_context():
@@ -82,6 +103,83 @@ def _register_blueprints(app):
     app.register_blueprint(predictions_bp, url_prefix="/api/predictions")
     app.register_blueprint(career_bp, url_prefix="/api/career")
     app.register_blueprint(roadmap_bp, url_prefix="/api/roadmap")
+
+
+def _register_error_handlers(app):
+    """
+    Register centralized JSON error handlers across standard HTTP status codes.
+    All error responses adhere to the standard JSON contract:
+    {
+        "success": false,
+        "error": {
+            "code": <status_code>,
+            "message": "<description>"
+        }
+    }
+    """
+    from werkzeug.exceptions import HTTPException
+
+    def _build_error_payload(code: int, message: str, details=None):
+        payload = {
+            "success": False,
+            "error": {
+                "code": code,
+                "message": message,
+            },
+        }
+        if details:
+            payload["error"]["details"] = details
+        return jsonify(payload), code
+
+    @app.errorhandler(400)
+    def handle_bad_request(err):
+        msg = getattr(err, "description", "Bad request or malformed JSON")
+        return _build_error_payload(400, str(msg))
+
+    @app.errorhandler(401)
+    def handle_unauthorized(err):
+        msg = getattr(err, "description", "Unauthorized access")
+        return _build_error_payload(401, str(msg))
+
+    @app.errorhandler(403)
+    def handle_forbidden(err):
+        msg = getattr(err, "description", "Forbidden")
+        return _build_error_payload(403, str(msg))
+
+    @app.errorhandler(404)
+    def handle_not_found(err):
+        msg = getattr(err, "description", None)
+        if not msg or "The requested URL was not found" in str(msg):
+            msg = "Resource not found"
+        return _build_error_payload(404, str(msg))
+
+    @app.errorhandler(409)
+    def handle_conflict(err):
+        msg = getattr(err, "description", "Conflict with existing resource")
+        return _build_error_payload(409, str(msg))
+
+    @app.errorhandler(422)
+    def handle_unprocessable_entity(err):
+        msg = getattr(err, "description", "Unprocessable entity")
+        return _build_error_payload(422, str(msg))
+
+    @app.errorhandler(429)
+    def handle_rate_limit_exceeded(err):
+        desc = getattr(err, "description", "")
+        msg = f"Rate limit exceeded: {desc}" if desc else "Rate limit exceeded. Please try again later."
+        return _build_error_payload(429, msg)
+
+    @app.errorhandler(500)
+    def handle_internal_server_error(err):
+        app.logger.error("Internal Server Error (500): %s", err, exc_info=True)
+        return _build_error_payload(500, "Internal server error")
+
+    @app.errorhandler(Exception)
+    def handle_unhandled_exception(err):
+        if isinstance(err, HTTPException):
+            return _build_error_payload(err.code or 500, str(err.description))
+        app.logger.error("Unhandled Exception: %s", err, exc_info=True)
+        return _build_error_payload(500, "Internal server error")
 
 
 def _register_health_endpoint(app):
@@ -131,4 +229,3 @@ def _register_health_endpoint(app):
                 "models_active": False,
                 "error": "Internal health check error",
             }), 500
-

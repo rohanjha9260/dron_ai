@@ -15,6 +15,7 @@ from app.extensions import db
 from app.models.user import User
 from app.models.platform_link import PlatformLink
 from app.models.skill_vector import SkillVector
+from app.utils.sanitizer import sanitize_string, validate_integer_bounds
 
 
 def hash_password(password: str) -> str:
@@ -74,7 +75,7 @@ def register_student(data: dict) -> dict:
     if email == "guest@dron.ai":
         raise ValueError("email_taken")
     password = data["password"]
-    full_name = data["full_name"].strip()
+    full_name = sanitize_string(data["full_name"])
 
     # 2. Check email uniqueness
     if User.query.filter_by(email=email).first():
@@ -83,13 +84,20 @@ def register_student(data: dict) -> dict:
     # 3. Hash password
     hashed = hash_password(password)
 
+    cohort_year = data.get("cohort_year")
+    if cohort_year is not None:
+        cohort_year = validate_integer_bounds(cohort_year, 1900, 2100, "cohort_year")
+
+    branch = data.get("academic_branch")
+    academic_branch = sanitize_string(branch) if branch else None
+
     # 4. Create User record
     user = User(
         full_name=full_name,
         email=email,
         password_hash=hashed,
-        cohort_year=data.get("cohort_year"),
-        academic_branch=data.get("academic_branch"),
+        cohort_year=cohort_year,
+        academic_branch=academic_branch,
     )
     db.session.add(user)
     # flush() writes the INSERT to the DB transaction without committing,
