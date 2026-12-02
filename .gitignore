@@ -45,6 +45,12 @@ instance/
 # Jupyter
 .ipynb_checkpoints/
 
-# Node
+# Node & Next.js
 node_modules/
 package-lock.json
+!frontend/package-lock.json
+frontend/.next/
+frontend/out/
+frontend/playwright-report/
+frontend/test-results/
+.next/
