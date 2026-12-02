@@ -1,0 +1,1 @@
+"""Repository package encapsulating PostgreSQL/SQLAlchemy 2.0 queries."""

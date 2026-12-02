@@ -37,8 +37,25 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = "dev-only-jwt-secret-key-change-in-production"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    EMAIL_VERIFICATION_EXPIRE_HOURS: int = 24
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 30
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
+    COOKIE_DOMAIN: str | None = None
+    ACCESS_COOKIE_NAME: str = "dron_access_token"
+    REFRESH_COOKIE_NAME: str = "dron_refresh_token"
+    CSRF_COOKIE_NAME: str = "dron_csrf_token"
+    CSRF_HEADER_NAME: str = "X-CSRF-Token"
+    OAUTH_STATE_COOKIE_NAME: str = "dron_oauth_state"
+    OAUTH_STATE_EXPIRE_SECONDS: int = 600
+    AUTH_RATE_LIMIT_MAX_ATTEMPTS: int = 10
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
+
+    # GitHub OAuth & Frontend Redirects
+    GITHUB_CLIENT_ID: str = ""
+    GITHUB_CLIENT_SECRET: str = ""
+    GITHUB_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/github/callback"
+    FRONTEND_URL: str = "http://localhost:3000"
 
     # Database (PostgreSQL primary; asyncpg for FastAPI, psycopg for Alembic/sync)
     POSTGRES_USER: str = "dron_ai"
