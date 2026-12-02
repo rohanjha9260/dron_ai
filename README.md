@@ -29,12 +29,14 @@ An AI/ML-based decision-support system that analyzes a student's multidimensiona
 
 ```text
 dron-ai/
-├── app/              # Flask Application Factory (Backend API)
-├── integrations/     # GitHub & LeetCode live data fetchers
-├── ml_engine/        # XGBoost, RandomForest, SHAP, Cosine Similarity
+├── app/              # Flask Application Factory, API, Services & Integrations
+├── ml_engine/        # XGBoost, Cosine Similarity, Preprocessing & Tests
 ├── frontend/         # HTML/CSS/JS Dashboard UI
-├── scripts/          # DB seeding & model training utilities
-└── tests/            # Test suite
+├── docs/             # Architecture guides, audit reports & screenshots
+├── scripts/          # Development server launcher utilities
+├── config.py         # Flask configuration (development/testing/production)
+├── conftest.py       # Root pytest configuration
+└── run.py            # Flask application entry point
 ```
 
 ## Setup & Run Instructions
@@ -73,7 +75,7 @@ pip install -r requirements.txt
 # WHY: Defines application secrets, database URI, and optional GitHub API tokens
 cp .env.example .env            # macOS / Linux
 copy .env.example .env          # Windows (Command Prompt)
-# (Optional: Open .env and add your GITHUB_TOKEN for higher rate limits)
+# (Optional: Open .env and add your GITHUB_PAT for higher rate limits)
 
 # 7. Seed the database with mock academic profiles, skill vectors, and career models
 # WHY: Populates the SQLite database (dron_ai.db) with initial test data needed by the app
