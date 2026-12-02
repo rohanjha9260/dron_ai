@@ -233,6 +233,14 @@
             height: 2.5px;
             background: var(--brand-green);
             border-radius: 2px;
+            transition: all 0.2s ease;
+        }
+
+        #home,
+        #features,
+        #how-it-works,
+        #about {
+            scroll-margin-top: 96px;
         }
 
         .navbar-right {
@@ -266,18 +274,36 @@
             background: var(--brand-green-light);
         }
 
-        .btn-dashboard-pill {
+        .auth-nav-group {
             display: inline-flex;
             align-items: center;
-            gap: 0.55rem;
-            background: var(--brand-green);
-            color: #FFFFFF;
-            padding: 0.65rem 1.45rem;
+            gap: 0.75rem;
+        }
+
+        .btn-dashboard-pill,
+        .btn-nav-outline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            min-height: 42px;
+            padding: 0.55rem 1.35rem;
+            min-width: 112px;
+            box-sizing: border-box;
             border-radius: 9px;
             font-size: 0.92rem;
             font-weight: 600;
+            line-height: 1.25;
             text-decoration: none;
+            cursor: pointer;
             transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn-dashboard-pill {
+            background: var(--brand-green);
+            color: #FFFFFF;
+            border: 1px solid var(--brand-green);
             box-shadow: 0 2px 6px rgba(22, 163, 74, 0.2);
         }
 
@@ -288,9 +314,35 @@
 
         .btn-dashboard-pill:hover {
             background: var(--brand-green-dark);
+            border-color: var(--brand-green-dark);
             transform: translateY(-1px);
             box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
             color: #FFFFFF;
+        }
+
+        .btn-nav-outline {
+            background: #FFFFFF;
+            color: var(--text-dark);
+            border: 1px solid var(--border-card);
+        }
+
+        .btn-nav-outline:hover {
+            background: var(--brand-green-light);
+            border-color: var(--brand-green);
+            color: var(--brand-green);
+            transform: translateY(-1px);
+        }
+
+        .btn-nav-outline.btn-logout {
+            color: #DC2626;
+            border-color: #FECACA;
+            background: #FEF2F2;
+        }
+
+        .btn-nav-outline.btn-logout:hover {
+            background: #FEE2E2;
+            border-color: #EF4444;
+            color: #B91C1C;
         }
 
         /* ── Hero Section (Fluid Widescreen) ── */
@@ -865,7 +917,7 @@
             <!-- Center Navigation Links -->
             <ul class="dron-nav-list">
                 <li class="dron-nav-item active">
-                    <a href="index.html" class="dron-nav-link">Home</a>
+                    <a href="#home" class="dron-nav-link">Home</a>
                 </li>
                 <li class="dron-nav-item">
                     <a href="#features" class="dron-nav-link">Features</a>
@@ -886,16 +938,29 @@
                     <span class="status-indicator-text" id="system-status-text">CHECKING...</span>
                 </div>
 
-                <!-- Theme / Brightness Icon -->
-                <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle theme">
-                    <i class="fa-regular fa-sun"></i>
-                </button>
+                <!-- Action Controls: Unauthenticated (Sign In / Sign Up) -->
+                <div class="auth-nav-group" id="nav-unauth-group">
+                    <a href="login.html?tab=login&redirect=dashboard.html" class="btn-nav-outline" id="landing-login-btn">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                        <span>Sign In</span>
+                    </a>
+                    <a href="login.html?tab=signup&redirect=dashboard.html" class="btn-dashboard-pill" id="landing-signup-btn">
+                        <span>Sign Up</span>
+                        <i class="fa-solid fa-user-plus"></i>
+                    </a>
+                </div>
 
-                <!-- Action Button -->
-                <a href="dashboard.html" class="btn-dashboard-pill">
-                    <span>Go to Dashboard</span>
-                    <i class="fa-solid fa-arrow-right"></i>
-                </a>
+                <!-- Action Controls: Authenticated (Go to Dashboard / Logout) -->
+                <div class="auth-nav-group" id="nav-auth-group" style="display: none;">
+                    <a href="dashboard.html" class="btn-dashboard-pill" id="landing-dashboard-btn">
+                        <span>Go to Dashboard</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                    <button type="button" class="btn-nav-outline btn-logout" id="landing-logout-btn" title="Sign out of Dron AI">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
             </div>
         </div>
     </header>
@@ -906,7 +971,7 @@
     <main class="landing-wrap">
 
         <!-- 1. Hero Section -->
-        <section class="hero-section">
+        <section class="hero-section" id="home">
             <div class="hero-grid">
                 
                 <!-- Hero Left: Text & CTAs -->
@@ -1036,7 +1101,7 @@
             <div class="features-grid">
 
                 <!-- Feature 1: Academic Prediction -->
-                <a href="academic.html" class="feature-card theme-academic">
+                <a href="academic.html" data-target="academic.html" class="feature-card theme-academic">
                     <div class="feature-top">
                         <div class="feature-icon-box">
                             <i class="fa-solid fa-graduation-cap"></i>
@@ -1052,7 +1117,7 @@
                 </a>
 
                 <!-- Feature 2: Career Recommendations -->
-                <a href="career.html" class="feature-card theme-career">
+                <a href="career.html" data-target="career.html" class="feature-card theme-career">
                     <div class="feature-top">
                         <div class="feature-icon-box">
                             <i class="fa-solid fa-bullseye"></i>
@@ -1068,7 +1133,7 @@
                 </a>
 
                 <!-- Feature 3: Placement Readiness -->
-                <a href="placement.html" class="feature-card theme-placement">
+                <a href="placement.html" data-target="placement.html" class="feature-card theme-placement">
                     <div class="feature-top">
                         <div class="feature-icon-box">
                             <i class="fa-solid fa-chart-simple"></i>
@@ -1084,7 +1149,7 @@
                 </a>
 
                 <!-- Feature 4: Personalized Roadmap -->
-                <a href="roadmap.html" class="feature-card theme-roadmap">
+                <a href="roadmap.html" data-target="roadmap.html" class="feature-card theme-roadmap">
                     <div class="feature-top">
                         <div class="feature-icon-box">
                             <i class="fa-solid fa-map"></i>
@@ -1100,7 +1165,7 @@
                 </a>
 
                 <!-- Feature 5: Interview Guide -->
-                <a href="mock_interview.html" class="feature-card theme-interview">
+                <a href="mock_interview.html" data-target="mock_interview.html" class="feature-card theme-interview">
                     <div class="feature-top">
                         <div class="feature-icon-box">
                             <i class="fa-solid fa-microphone"></i>
@@ -1187,35 +1252,138 @@
 
     </main>
 
-    <!-- Client-Side Animation & State Engine -->
+    <!-- Client-Side Authentication Route Guard & State Engine -->
+    <script src="../js/auth_guard.js"></script>
     <script src="../js/app.js"></script>
     <script>
-        // Synchronize landing page navigation and protected deep-link navigation
+        // Synchronize landing page navigation, auth buttons and feature deep-links
         document.addEventListener("DOMContentLoaded", () => {
-            const token = localStorage.getItem("dron_ai_token");
-            const getStartedBtn = document.getElementById("landing-get-started-btn");
+            const unauthGroup = document.getElementById("nav-unauth-group");
+            const authGroup = document.getElementById("nav-auth-group");
+            const logoutBtn = document.getElementById("landing-logout-btn");
             const featureCards = document.querySelectorAll(".features-grid .feature-card");
 
-            // Top-right CTA: always route to login portal
-            if (getStartedBtn) {
-                getStartedBtn.href = "login.html?redirect=dashboard.html";
-                const span = getStartedBtn.querySelector("span");
-                if (span) span.textContent = "Get Started";
-                getStartedBtn.addEventListener("click", function(e) {
-                    e.preventDefault();
-                    window.location.href = "login.html?redirect=dashboard.html";
+            function updateNavAuthState() {
+                const token = sessionStorage.getItem("dron_ai_token");
+                const isAuthenticated = Boolean(token);
+
+                if (isAuthenticated) {
+                    if (unauthGroup) unauthGroup.style.display = "none";
+                    if (authGroup) authGroup.style.display = "inline-flex";
+                } else {
+                    if (unauthGroup) unauthGroup.style.display = "inline-flex";
+                    if (authGroup) authGroup.style.display = "none";
+                }
+
+                // Feature cards: if authenticated -> direct to target; if unauthenticated -> route to login first
+                featureCards.forEach(card => {
+                    const target = card.getAttribute("data-target") || card.getAttribute("href") || "dashboard.html";
+                    if (isAuthenticated) {
+                        card.href = target;
+                        card.onclick = null;
+                    } else {
+                        card.href = `login.html?tab=login&redirect=${encodeURIComponent(target)}`;
+                        card.onclick = function(e) {
+                            e.preventDefault();
+                            window.location.href = `login.html?tab=login&redirect=${encodeURIComponent(target)}`;
+                        };
+                    }
                 });
             }
 
-            // Feature cards: always route through login portal before entering target view
-            featureCards.forEach(card => {
-                const target = card.getAttribute("data-target") || card.getAttribute("href") || "dashboard.html";
-                card.href = `login.html?redirect=${encodeURIComponent(target)}`;
-                card.addEventListener("click", function(e) {
-                    e.preventDefault();
-                    window.location.href = `login.html?redirect=${encodeURIComponent(target)}`;
+            // ── Dynamic Navigation Underline Switcher & Scrollspy ──
+            const navItems = document.querySelectorAll(".dron-nav-list .dron-nav-item");
+            const navLinks = document.querySelectorAll(".dron-nav-list .dron-nav-link");
+
+            function setActiveNavItem(targetHash) {
+                const normalized = (targetHash === "#" || !targetHash) ? "#home" : targetHash;
+                navItems.forEach(item => {
+                    const link = item.querySelector(".dron-nav-link");
+                    if (!link) return;
+                    const href = link.getAttribute("href");
+                    if (href === normalized) {
+                        item.classList.add("active");
+                    } else {
+                        item.classList.remove("active");
+                    }
+                });
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener("click", function(e) {
+                    const href = this.getAttribute("href");
+                    if (href && href.startsWith("#")) {
+                        e.preventDefault();
+                        setActiveNavItem(href);
+                        const targetId = href.substring(1);
+                        const targetEl = document.getElementById(targetId);
+                        if (targetId === "home") {
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                            if (window.history && window.history.pushState) {
+                                history.pushState(null, "", "#home");
+                            }
+                        } else if (targetEl) {
+                            targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                            if (window.history && window.history.pushState) {
+                                history.pushState(null, "", href);
+                            }
+                        }
+                    }
                 });
             });
+
+            // Scrollspy: update active indicator dynamically during scrolling
+            const sectionElements = ["home", "features", "how-it-works", "about"]
+                .map(id => document.getElementById(id))
+                .filter(Boolean);
+
+            if ("IntersectionObserver" in window && sectionElements.length > 0) {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            setActiveNavItem(`#${entry.target.id}`);
+                        }
+                    });
+                }, {
+                    root: null,
+                    rootMargin: "-20% 0px -65% 0px",
+                    threshold: 0
+                });
+
+                sectionElements.forEach(el => observer.observe(el));
+
+                window.addEventListener("scroll", () => {
+                    if (window.scrollY < 80) {
+                        setActiveNavItem("#home");
+                    }
+                }, { passive: true });
+            }
+
+            if (window.location.hash) {
+                setActiveNavItem(window.location.hash);
+            }
+
+            // Initial state evaluation
+            updateNavAuthState();
+
+            // Landing Page Logout button handler
+            if (logoutBtn) {
+                logoutBtn.addEventListener("click", () => {
+                    if (typeof logoutUser === "function") {
+                        logoutUser();
+                    } else {
+                        try {
+                            sessionStorage.removeItem("dron_ai_token");
+                            sessionStorage.removeItem("dron_student_id");
+                            sessionStorage.removeItem("dron_is_guest");
+                            localStorage.removeItem("dron_ai_token");
+                            localStorage.removeItem("dron_student_id");
+                            localStorage.removeItem("dron_is_guest");
+                        } catch (_) {}
+                        updateNavAuthState();
+                    }
+                });
+            }
         });
     </script>
 </body>
