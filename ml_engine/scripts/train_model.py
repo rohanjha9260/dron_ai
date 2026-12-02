@@ -16,7 +16,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from ml_engine.xgboost_model import PlacementPredictor
+from ml_engine.training.trainer import train_placement_model
 
 
 def train():
@@ -27,7 +27,7 @@ def train():
         os.path.join(base_dir, "ml_engine", "data", "student_career_success_dataset.csv"),
         os.path.join(base_dir, "ml_engine", "data", "sample_dataset.csv"),
     ]
-    
+
     data_path = None
     for candidate in dataset_candidates:
         if os.path.exists(candidate):
@@ -50,15 +50,7 @@ def train():
     print(f"-> Scaler Output: {scaler_save_path}")
     print("==================================================")
 
-    predictor = PlacementPredictor(
-        max_depth=5,
-        learning_rate=0.05,
-        n_estimators=150,
-        eval_metric="logloss",
-        random_state=42,
-    )
-
-    metrics = predictor.train(
+    metrics = train_placement_model(
         data_path=data_path,
         save_path=save_path,
         scaler_save_path=scaler_save_path,

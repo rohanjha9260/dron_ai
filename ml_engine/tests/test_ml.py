@@ -867,7 +867,7 @@ class TestEndToEndPipeline:
         from ml_engine.roadmap_generator import generate_plan
 
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        dataset_path = os.path.join(base_dir, "ml_engine", "data", "student_career_success_dataset.csv")
+        dataset_path = os.path.join(base_dir, "data", "student_career_success_dataset.csv")
         if not os.path.exists(dataset_path):
             pytest.skip("Dataset file not available for smoke test")
 

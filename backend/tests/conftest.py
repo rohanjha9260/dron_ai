@@ -50,6 +50,27 @@ class SyncToAsyncSessionAdapter:
     async def rollback(self) -> None:
         self._session.rollback()
 
+    def begin_nested(self):
+        """Return async context manager wrapping SQLAlchemy sync savepoint."""
+        session = self._session
+
+        class _NestedCtx:
+            def __init__(self) -> None:
+                self._tx = None
+
+            async def __aenter__(self):
+                self._tx = session.begin_nested()
+                return self._tx
+
+            async def __aexit__(self, exc_type, _exc, _tb) -> None:
+                if self._tx is not None:
+                    if exc_type is not None:
+                        self._tx.rollback()
+                    else:
+                        self._tx.commit()
+
+        return _NestedCtx()
+
     async def refresh(self, instance: object) -> None:
         self._session.refresh(instance)
 

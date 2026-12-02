@@ -66,6 +66,13 @@ async def get_current_user(
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
 
 
+def get_client_meta(request: Request) -> tuple[str | None, str | None]:
+    """Extract client IP address and User-Agent safely for audit trails."""
+    ip = request.client.host if request.client else None
+    ua = request.headers.get("User-Agent")
+    return ip, ua
+
+
 def require_roles(
     *allowed_roles: RoleName | str,
 ) -> Callable[[CurrentUserDep], Coroutine[Any, Any, User]]:

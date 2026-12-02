@@ -4,7 +4,18 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, Uuid
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    Uuid,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import (
@@ -24,6 +35,14 @@ class Roadmap(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "roadmaps"
     __table_args__ = (
         Index("ix_roadmaps_student_target", "student_id", "target_career_path"),
+        Index(
+            "uq_roadmaps_active_student_target",
+            "student_id",
+            "target_career_path",
+            unique=True,
+            postgresql_where=text("is_active IS TRUE"),
+            sqlite_where=text("is_active = 1"),
+        ),
     )
 
     student_id: Mapped[uuid.UUID] = mapped_column(

@@ -1,5 +1,6 @@
 """FastAPI application entrypoint and factory for Dron-AI v2."""
 
+import asyncio
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -12,12 +13,14 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, request_id_ctx
+from app.core.ml import initialize_ml_models
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Application startup and shutdown lifecycle hooks."""
     configure_logging()
+    await asyncio.to_thread(initialize_ml_models)
     yield
 
 

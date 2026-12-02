@@ -418,6 +418,14 @@ def upgrade() -> None:
         ["student_id", "target_career_path"],
         unique=False,
     )
+    op.create_index(
+        "uq_roadmaps_active_student_target",
+        "roadmaps",
+        ["student_id", "target_career_path"],
+        unique=True,
+        postgresql_where=sa.text("is_active IS TRUE"),
+        sqlite_where=sa.text("is_active = 1"),
+    )
 
     op.create_table(
         "roadmap_tasks",
@@ -489,6 +497,7 @@ def downgrade() -> None:
     op.drop_table("interview_sessions")
     op.drop_index("ix_roadmap_tasks_roadmap_id", table_name="roadmap_tasks")
     op.drop_table("roadmap_tasks")
+    op.drop_index("uq_roadmaps_active_student_target", table_name="roadmaps")
     op.drop_index("ix_roadmaps_student_target", table_name="roadmaps")
     op.drop_index("ix_roadmaps_student_id", table_name="roadmaps")
     op.drop_table("roadmaps")
