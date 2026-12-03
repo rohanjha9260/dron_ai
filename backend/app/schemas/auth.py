@@ -43,6 +43,7 @@ class UserProfileSummary(BaseModel):
     cohort_year: int | None = None
     academic_branch: str | None = None
     target_career_slug: str | None = None
+    bio: str | None = None
 
 
 class UserRead(BaseModel):

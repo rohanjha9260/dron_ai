@@ -57,6 +57,7 @@ class PlacementPredictor:
         self.n_jobs = n_jobs
         self._cached_feature_importance: dict[str, float] | None = None
         self._cached_top_factors: list[str] | None = None
+        self._cached_booster: Any = None
         self._explainer: ShapExplainer | None = None
 
     def train(
@@ -162,12 +163,21 @@ class PlacementPredictor:
         feat_arr = np.nan_to_num(feat_arr.copy(), nan=0.0, posinf=0.0, neginf=0.0)
         active_scaler = scaler if scaler is not None else self.scaler
         if active_scaler is not None:
-            feat_arr = active_scaler.transform(feat_arr)
-
-        proba = float(self.model.predict_proba(feat_arr)[0, 1])
+            mean = getattr(active_scaler, "mean_", None)
+            scale = getattr(active_scaler, "scale_", None)
+            if mean is not None and scale is not None:
+                safe_scale = np.where(scale == 0.0, 1.0, scale)
+                feat_arr = (feat_arr - mean) / safe_scale
+            else:
+                feat_arr = active_scaler.transform(feat_arr)
 
         if self._cached_feature_importance is None:
             self._update_cached_importances()
+
+        if self._cached_booster is not None:
+            proba = float(self._cached_booster.inplace_predict(feat_arr)[0])
+        else:
+            proba = float(self.model.predict_proba(feat_arr)[0, 1])
 
         result: dict[str, Any] = {
             "placement_probability": round(proba, 4),
@@ -188,6 +198,8 @@ class PlacementPredictor:
 
     def _update_cached_importances(self) -> None:
         self._explainer = None
+        get_booster = getattr(self.model, "get_booster", None)
+        self._cached_booster = get_booster() if callable(get_booster) else None
         importances = getattr(self.model, "feature_importances_", None)
         if importances is not None:
             feature_imp = {name: float(imp) for name, imp in zip(FEATURE_NAMES, importances)}
