@@ -1,0 +1,36 @@
+{
+  "status": 200,
+  "headers": {
+    "link": "</_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/woff2\", </_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2>; rel=preload; as=\"font\"; crossorigin=\"\"; type=\"font/woff2\"",
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/roadmap/layout,_N_T_/roadmap/page,_N_T_/roadmap"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/roadmap/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 49216,
+    "slots": {
+      "children": {
+        "hints": 49248,
+        "slots": {
+          "children": {
+            "hints": 49312,
+            "slots": null
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/11ca8c56ce287f696788e3185e30172fbb1e1be0490b5ad6831d3eeaf23f8cce/$/roadmap",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/roadmap/page"
+    },
+    "isFallback": false
+  }
+}

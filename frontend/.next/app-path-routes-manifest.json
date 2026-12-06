@@ -1,0 +1,15 @@
+{
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/academics/page": "/academics",
+  "/career/page": "/career",
+  "/dashboard/page": "/dashboard",
+  "/favicon.ico/route": "/favicon.ico",
+  "/interview/page": "/interview",
+  "/login/page": "/login",
+  "/page": "/",
+  "/placement/page": "/placement",
+  "/profile/page": "/profile",
+  "/roadmap/page": "/roadmap",
+  "/telemetry/page": "/telemetry"
+}
