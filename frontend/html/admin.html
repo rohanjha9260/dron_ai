@@ -380,6 +380,10 @@
                                 <option value="true">Has Backlogs</option>
                             </select>
                         </div>
+                        <button type="button" class="btn btn-outline btn-small" id="students-export-csv" title="Export filtered students to CSV">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span>Export CSV</span>
+                        </button>
                         <button type="button" class="btn btn-outline btn-small" id="students-reset-filters">
                             <i class="fa-solid fa-filter-circle-xmark"></i>
                             <span>Reset</span>
@@ -1009,8 +1013,8 @@
                                     </div>
                                     <div style="display: flex; gap: 0.65rem; align-items: flex-end;">
                                         <div class="form-group" style="flex: 1; margin-bottom: 0;">
-                                            <label class="form-label" for="new-admin-password">Password (min 6 chars)</label>
-                                            <input type="password" id="new-admin-password" class="form-control" minlength="6" required>
+                                            <label class="form-label" for="new-admin-password">Password (min 8 chars)</label>
+                                            <input type="password" id="new-admin-password" class="form-control" minlength="8" required>
                                         </div>
                                         <button type="submit" class="btn btn-outline btn-small" style="height: 42px;">
                                             <i class="fa-solid fa-plus"></i> Create Admin
@@ -1026,8 +1030,8 @@
                                             <input type="password" id="pw-current" class="form-control" required>
                                         </div>
                                         <div class="form-group">
-                                            <label class="form-label" for="pw-new">New Password</label>
-                                            <input type="password" id="pw-new" class="form-control" minlength="6" required>
+                                            <label class="form-label" for="pw-new">New Password (min 8 chars)</label>
+                                            <input type="password" id="pw-new" class="form-control" minlength="8" required>
                                         </div>
                                     </div>
                                     <button type="submit" class="btn btn-outline btn-small">Update Password</button>

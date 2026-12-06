@@ -412,7 +412,18 @@ class TestAdminUserAndAcademicCRUD:
         assert del_acad.status_code == 200
         assert len(del_acad.get_json()["student"]["academics"]) == 0
 
-        # Admin password update
+        # Admin password update (rejects < 8 chars, accepts >= 8 chars)
+        weak_pw_resp = client.put(
+            "/api/admin/auth/password",
+            headers=headers,
+            data=json.dumps({
+                "current_password": admin_creds["password"],
+                "new_password": "short7",
+            }),
+            content_type="application/json",
+        )
+        assert weak_pw_resp.status_code == 400
+
         pw_resp = client.put(
             "/api/admin/auth/password",
             headers=headers,

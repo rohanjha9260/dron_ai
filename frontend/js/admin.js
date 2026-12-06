@@ -737,6 +737,22 @@
     }
     window.closeStudentModal = closeStudentModal;
 
+    function downloadCsv(filename, headers, rows) {
+        const escapeCsv = (val) => {
+            const s = val === null || val === undefined ? "" : String(val);
+            return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const lines = [headers.map(escapeCsv).join(",")];
+        rows.forEach((row) => lines.push(row.map(escapeCsv).join(",")));
+        const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
     window.confirmDeleteStudent = async function (studentId, fullName) {
         if (!window.confirm(`Delete student "${fullName}" (#${studentId}) and all linked academic/prediction records?`)) {
             return;
@@ -1481,6 +1497,45 @@
                 loadStudentsView();
             });
         });
+        document.getElementById("students-export-csv")?.addEventListener("click", async () => {
+            try {
+                const params = new URLSearchParams({
+                    page: "1",
+                    per_page: "100",
+                    search: (document.getElementById("students-search")?.value || "").trim(),
+                    branch: document.getElementById("students-filter-branch")?.value || "",
+                    cohort_year: document.getElementById("students-filter-cohort")?.value || "",
+                    status: document.getElementById("students-filter-status")?.value || "",
+                    has_backlogs: document.getElementById("students-filter-backlogs")?.value || "",
+                });
+                const res = await apiRequest(`/admin/students?${params.toString()}`, { method: "GET" });
+                const list = res.students || [];
+                if (!list.length) {
+                    showToast("No students to export", "error");
+                    return;
+                }
+                downloadCsv(
+                    `dron_ai_students_${new Date().toISOString().slice(0, 10)}.csv`,
+                    ["ID", "Full Name", "Email", "Branch", "Cohort", "CGPA", "Backlogs", "Placement %", "Readiness Tier", "Top Career", "Status"],
+                    list.map((s) => [
+                        s.student_id,
+                        s.full_name,
+                        s.email,
+                        s.academic_branch || "",
+                        s.cohort_year || "",
+                        s.latest_cgpa ?? "",
+                        s.active_backlogs ?? 0,
+                        s.placement_probability ?? "",
+                        s.readiness_tier || "",
+                        s.top_career || "",
+                        s.is_active ? "Active" : "Inactive",
+                    ])
+                );
+                showToast(`Exported ${list.length} student(s) to CSV`);
+            } catch (err) {
+                showToast(`Export failed: ${err.message}`, "error");
+            }
+        });
         document.getElementById("students-reset-filters")?.addEventListener("click", () => {
             document.getElementById("students-search").value = "";
             document.getElementById("students-filter-branch").value = "";
@@ -1537,6 +1592,12 @@
         document.getElementById("drawer-close-btn")?.addEventListener("click", closeStudentDrawer);
         document.getElementById("student-profile-drawer")?.addEventListener("click", (e) => {
             if (e.target.id === "student-profile-drawer") closeStudentDrawer();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                closeStudentDrawer();
+                closeStudentModal();
+            }
         });
         document.getElementById("drawer-btn-run-prediction")?.addEventListener("click", () => {
             triggerStudentAssessment(state.drawerStudentId);

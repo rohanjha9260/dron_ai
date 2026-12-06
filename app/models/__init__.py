@@ -58,7 +58,13 @@ _SQLITE_MIGRATIONS = {
 
 
 def ensure_schema_columns(db):
-    """Add any newly introduced columns on existing SQLite tables idempotently."""
+    """
+    Add any newly introduced columns on existing SQLite tables idempotently.
+
+    Note: This lightweight helper only targets SQLite for local development.
+    For PostgreSQL/MySQL or production deployments, use Flask-Migrate / Alembic
+    (`flask db migrate` / `flask db upgrade`).
+    """
     if db.engine.dialect.name != "sqlite":
         return
 

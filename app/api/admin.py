@@ -70,8 +70,8 @@ def update_admin_password():
     new_pw = data.get("new_password")
     if not current_pw or not new_pw:
         return jsonify({"error": "current_password and new_password are required"}), 400
-    if len(new_pw) < 6:
-        return jsonify({"error": "New password must be at least 6 characters"}), 400
+    if len(new_pw) < 8:
+        return jsonify({"error": "New password must be at least 8 characters"}), 400
 
     user = db.session.get(User, admin_id)
     if not user or not auth_service.verify_password(current_pw, user.password_hash):
@@ -400,8 +400,8 @@ def create_admin():
     if not isinstance(data, dict):
         return jsonify({"error": "Request body must be a JSON object"}), 400
 
-    if data.get("password") and len(data["password"]) < 6:
-        return jsonify({"error": "Password must be at least 6 characters"}), 400
+    if data.get("password") and len(data["password"]) < 8:
+        return jsonify({"error": "Password must be at least 8 characters"}), 400
 
     try:
         admin_user = auth_service.create_admin_user(data)

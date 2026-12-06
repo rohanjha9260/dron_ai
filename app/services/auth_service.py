@@ -144,21 +144,41 @@ def create_admin_user(data: dict) -> dict:
 def ensure_default_admin() -> None:
     """
     Ensure at least one admin account exists in the database for initial access.
-    Uses ADMIN_EMAIL / ADMIN_PASSWORD environment variables when configured.
+
+    In non-development environments, ADMIN_EMAIL and ADMIN_PASSWORD must be
+    explicitly configured. Never auto-promotes an existing student account.
     """
+    import logging
+    logger = logging.getLogger(__name__)
+
     existing_admin = User.query.filter_by(role="admin").first()
     if existing_admin:
         return
 
-    admin_email = os.getenv("ADMIN_EMAIL", "admin@dron.ai").strip().lower()
-    admin_password = os.getenv("ADMIN_PASSWORD", "Admin@123")
+    env = os.getenv("FLASK_ENV", "development").strip().lower()
+    admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    admin_password = os.getenv("ADMIN_PASSWORD", "")
+
+    if not admin_email or not admin_password:
+        if env != "development":
+            logger.warning(
+                "No admin account exists and ADMIN_EMAIL/ADMIN_PASSWORD are not set. "
+                "Skipping default admin creation in '%s' environment.",
+                env,
+            )
+            return
+        admin_email = admin_email or "admin@dron.ai"
+        admin_password = admin_password or "Admin@123"
+
     admin_name = os.getenv("ADMIN_NAME", "System Administrator").strip()
 
     existing_user = User.query.filter_by(email=admin_email).first()
     if existing_user:
-        existing_user.role = "admin"
-        existing_user.is_active = True
-        db.session.commit()
+        logger.warning(
+            "Cannot auto-provision default admin: email '%s' is already registered as '%s'.",
+            admin_email,
+            existing_user.role,
+        )
         return
 
     admin = User(

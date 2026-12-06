@@ -15,6 +15,7 @@ import logging
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
 from app.models import (
@@ -149,7 +150,13 @@ def _student_latest_snapshot(student: User) -> Dict[str, Any]:
 def get_overview_metrics() -> Dict[str, Any]:
     """Compute real-time Dashboard Overview KPIs, recent registrations, and chart data."""
     students = (
-        User.query.filter_by(role="student")
+        User.query.options(
+            selectinload(User.academic_records),
+            selectinload(User.skill_vector),
+            selectinload(User.platform_link),
+            selectinload(User.predictions),
+        )
+        .filter_by(role="student")
         .order_by(User.created_at.desc(), User.student_id.desc())
         .all()
     )
@@ -279,7 +286,16 @@ def get_overview_metrics() -> Dict[str, Any]:
 
 def list_students(filters: Dict[str, Any]) -> Dict[str, Any]:
     """List registered students with search, filtering, sorting, and pagination."""
-    students = User.query.filter_by(role="student").all()
+    students = (
+        User.query.options(
+            selectinload(User.academic_records),
+            selectinload(User.skill_vector),
+            selectinload(User.platform_link),
+            selectinload(User.predictions),
+        )
+        .filter_by(role="student")
+        .all()
+    )
     snapshots = [_student_latest_snapshot(s) for s in students]
 
     all_branches = sorted({s["academic_branch"] for s in snapshots if s["academic_branch"]})
