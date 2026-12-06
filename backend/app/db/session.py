@@ -15,10 +15,18 @@ from app.core.config import get_settings
 
 @lru_cache
 def get_engine() -> AsyncEngine:
-    """Create and cache the PostgreSQL async SQLAlchemy engine lazily."""
+    """Create and cache the async SQLAlchemy engine lazily."""
     settings = get_settings()
+    url = settings.DATABASE_URL
+    if url.startswith("sqlite:///"):
+        url = url.replace("sqlite:///", "sqlite+aiosqlite:///", 1)
+    if url.startswith("sqlite+aiosqlite://"):
+        return create_async_engine(
+            url,
+            echo=settings.DEBUG and settings.ENVIRONMENT == "development",
+        )
     return create_async_engine(
-        settings.DATABASE_URL,
+        url,
         echo=settings.DEBUG and settings.ENVIRONMENT == "development",
         pool_size=settings.DB_POOL_SIZE,
         max_overflow=settings.DB_MAX_OVERFLOW,

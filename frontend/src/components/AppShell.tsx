@@ -6,12 +6,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity,
   BookOpen,
+  ClipboardList,
   Compass,
+  FileText,
   GraduationCap,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquare,
+  Mic,
+  Settings,
   Target,
   User,
   X,
@@ -20,13 +24,17 @@ import { useAuthStore } from "@/store/auth";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/input", label: "Profile Intake", icon: ClipboardList },
   { href: "/academics", label: "Academics", icon: GraduationCap },
   { href: "/placement", label: "Placement ML", icon: Target },
   { href: "/career", label: "Career Match", icon: Compass },
   { href: "/roadmap", label: "Roadmap", icon: BookOpen },
   { href: "/telemetry", label: "Telemetry", icon: Activity },
   { href: "/interview", label: "Mock Interview", icon: MessageSquare },
+  { href: "/interview-prep", label: "Interview Prep", icon: FileText },
+  { href: "/softskills", label: "Soft Skills", icon: Mic },
   { href: "/profile", label: "Profile", icon: User },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function AppShell({
