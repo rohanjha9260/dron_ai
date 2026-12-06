@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dron AI - Admin Dashboard for Student Management, Academics, Career Predictions & Analytics">
+    <title>Dron AI — Admin Dashboard</title>
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/admin.css">
+    <!-- Font Awesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         1. ADMIN AUTHENTICATION GATE (Shown when not signed in as Admin)
+         ═══════════════════════════════════════════════════════════════ -->
+    <section id="admin-auth-gate" class="admin-auth-gate">
+        <div class="admin-auth-card">
+            <div class="admin-auth-brand">
+                <div class="brand-logo-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div class="brand-info">
+                    <span class="brand-title">Dron AI</span>
+                    <span class="brand-subtitle">ADMINISTRATION PORTAL</span>
+                </div>
+            </div>
+
+            <h1 class="admin-auth-title">Admin Sign In</h1>
+            <p class="admin-auth-subtitle">Authorized administrators only. Student accounts cannot access administrative records.</p>
+
+            <div id="admin-login-error" class="admin-auth-error" role="alert">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span id="admin-login-error-text"></span>
+            </div>
+
+            <form id="admin-login-form" novalidate>
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label class="form-label" for="admin-login-email">Administrator Email</label>
+                    <input type="email" id="admin-login-email" class="form-control" placeholder="admin@dron.ai" required autocomplete="email">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1.25rem;">
+                    <label class="form-label" for="admin-login-password">Password</label>
+                    <div class="admin-input-wrap">
+                        <input type="password" id="admin-login-password" class="form-control" placeholder="Enter administrator password" required autocomplete="current-password">
+                        <button type="button" id="admin-toggle-pw" class="admin-eye-btn" aria-label="Show password">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" id="admin-login-submit" class="btn btn-primary" style="width: 100%; padding: 0.78rem 1.25rem;">
+                    <i class="fa-solid fa-lock-open"></i>
+                    <span>Access Admin Dashboard</span>
+                </button>
+            </form>
+
+            <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #F1F5F9; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: #64748B;">
+                <a href="login.html" style="color: #16A34A; font-weight: 600;">
+                    <i class="fa-solid fa-arrow-left"></i> Student Login
+                </a>
+                <a href="index.html" style="color: #64748B;">Main Website</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         2. MAIN ADMIN WORKSPACE (Shown only after Admin verification)
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="admin-app-shell" class="app-container admin-hidden">
+
+        <!-- Left Sidebar -->
+        <aside class="app-sidebar" id="admin-sidebar">
+            <div class="sidebar-header">
+                <a href="admin.html" class="sidebar-brand-link" title="Dron AI Admin Console">
+                    <div class="brand-logo-icon">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <div class="brand-info">
+                        <span class="brand-title">Dron AI</span>
+                        <span class="brand-subtitle">ADMIN CONSOLE</span>
+                    </div>
+                </a>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Admin Navigation">
+                <div class="nav-section-title">
+                    <i class="fa-solid fa-shield-halved section-icon"></i>
+                    <span>ADMINISTRATION</span>
+                </div>
+                <div class="nav-group-card">
+                    <button type="button" class="nav-item active" data-view="dashboard">
+                        <div class="nav-item-icon"><i class="fa-solid fa-chart-simple"></i></div>
+                        <span class="nav-item-title">Dashboard</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="students">
+                        <div class="nav-item-icon"><i class="fa-solid fa-users"></i></div>
+                        <span class="nav-item-title">Students</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="academics">
+                        <div class="nav-item-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                        <span class="nav-item-title">Academics</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="analytics">
+                        <div class="nav-item-icon"><i class="fa-solid fa-chart-line"></i></div>
+                        <span class="nav-item-title">Analytics</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="settings">
+                        <div class="nav-item-icon"><i class="fa-solid fa-gear"></i></div>
+                        <span class="nav-item-title">Settings</span>
+                    </button>
+                </div>
+
+                <div class="nav-section-title" style="margin-top: 0.75rem;">
+                    <i class="fa-solid fa-bolt section-icon"></i>
+                    <span>QUICK LINKS</span>
+                </div>
+                <div class="nav-group-card">
+                    <button type="button" class="nav-item" id="nav-quick-predictions">
+                        <div class="nav-item-icon"><i class="fa-solid fa-compass"></i></div>
+                        <span class="nav-item-title">Career Predictions</span>
+                    </button>
+                    <a href="index.html" class="nav-item" target="_blank" rel="noopener">
+                        <div class="nav-item-icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+                        <span class="nav-item-title">Public Website</span>
+                    </a>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-mini-card" style="margin-bottom: 0.75rem;">
+                    <div class="user-avatar" id="admin-sidebar-avatar">AD</div>
+                    <div class="user-details">
+                        <div class="user-name" id="admin-sidebar-name">Administrator</div>
+                        <div class="user-meta" id="admin-sidebar-email">admin@dron.ai</div>
+                    </div>
+                </div>
+                <button type="button" id="admin-logout-btn" class="btn btn-outline btn-small" style="width: 100%; color: #DC2626; border-color: #FECACA;">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Sign Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Top Navbar -->
+            <header class="app-header">
+                <div class="header-left">
+                    <button class="mobile-nav-toggle" id="admin-mobile-toggle" aria-label="Toggle sidebar">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="header-greeting">
+                        <h1 class="greeting-title" id="admin-topbar-title">Dashboard <span>Overview</span></h1>
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <div class="header-badges">
+                        <span class="badge badge-success">
+                            <span class="badge-dot badge-pulse"></span> Live SQLite Sync
+                        </span>
+                        <span class="badge badge-neutral" id="admin-cycle-badge">
+                            Cycle: 2025-2026
+                        </span>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-small" id="btn-refresh-active-view">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>Refresh</span>
+                    </button>
+                    <button type="button" class="btn btn-primary btn-small" id="btn-topbar-add-student">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>Add Student</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Container -->
+            <div class="app-content">
+
+                <!-- ══════════════════════════════════════════════════
+                     VIEW 1: DASHBOARD OVERVIEW
+                     ══════════════════════════════════════════════════ -->
+                <section id="view-dashboard" class="admin-view active">
+                    <!-- Executive Dark Contrast Banner -->
+                    <div class="card-dark-contrast">
+                        <div style="flex: 1; min-width: 280px;">
+                            <div class="dark-contrast-badge">
+                                <i class="fa-solid fa-shield-halved"></i>
+                                <span>Placement &amp; Academic Control Center</span>
+                            </div>
+                            <h2 class="dark-contrast-title" id="overview-institution-heading">Dron-AI Career Intelligence Cell</h2>
+                            <p class="dark-contrast-desc" id="overview-summary-copy">
+                                Real-time cohort monitoring across registered students, academic progression, technical telemetry, and XGBoost career predictions.
+                            </p>
+                        </div>
+                        <div class="dark-contrast-actions">
+                            <button type="button" class="btn btn-primary" onclick="switchAdminView('students')">
+                                <i class="fa-solid fa-users"></i>
+                                <span>Manage Students</span>
+                            </button>
+                            <button type="button" class="btn btn-outline" style="background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); color: #FFFFFF;" onclick="openAcademicsTab('predictions')">
+                                <i class="fa-solid fa-compass"></i>
+                                <span>Prediction Records</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Ribbon -->
+                    <section class="kpi-ribbon-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon-wrap kpi-icon-success"><i class="fa-solid fa-user-graduate"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Total Students</span>
+                                <span class="kpi-value" id="kpi-total-students">0</span>
+                                <span class="kpi-subtext"><i class="fa-solid fa-database"></i> Registered in DB</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon-wrap kpi-icon-cyan"><i class="fa-solid fa-user-check"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Active Users</span>
+                                <span class="kpi-value" id="kpi-active-users">0</span>
+                                <span class="kpi-subtext" id="kpi-active-subtext" style="color: #16A34A;"><i class="fa-solid fa-circle-check"></i> Enabled accounts</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon-wrap kpi-icon-purple"><i class="fa-solid fa-brain"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Total Assessments</span>
+                                <span class="kpi-value" id="kpi-total-assessments">0</span>
+                                <span class="kpi-subtext"><i class="fa-solid fa-bullseye"></i> ML Prediction Runs</span>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon-wrap kpi-icon-amber"><i class="fa-solid fa-award"></i></div>
+                            <div class="kpi-data">
+                                <span class="kpi-label">Average CGPA</span>
+                                <span class="kpi-value" id="kpi-avg-cgpa">0.00</span>
+                                <span class="kpi-subtext" id="kpi-readiness-subtext"><i class="fa-solid fa-chart-line"></i> Avg Readiness: --%</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Charts Row -->
+                    <section class="dashboard-grid-2x2" style="margin-bottom: 1.75rem;">
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-chart-column"></i></div>
+                                    <h2>Student CGPA Distribution</h2>
+                                </div>
+                                <span class="badge badge-success">Latest Term</span>
+                            </div>
+                            <div class="dash-card-body">
+                                <div style="height: 240px; position: relative;">
+                                    <canvas id="overviewCgpaChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-bullseye"></i></div>
+                                    <h2>Placement Readiness Tiers</h2>
+                                </div>
+                                <span class="badge badge-info">XGBoost Classifier</span>
+                            </div>
+                            <div class="dash-card-body">
+                                <div style="height: 240px; position: relative;">
+                                    <canvas id="overviewReadinessChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Recent Registrations & Recent Predictions -->
+                    <section class="dashboard-grid-2x2">
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                                    <h2>Recent Registrations</h2>
+                                </div>
+                                <button type="button" class="btn btn-outline btn-small" onclick="switchAdminView('students')">View All</button>
+                            </div>
+                            <div class="dash-card-body" style="padding: 0;">
+                                <div class="admin-table-wrap">
+                                    <table class="admin-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Student</th>
+                                                <th>Branch</th>
+                                                <th>CGPA</th>
+                                                <th>Registered</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="overview-recent-students-body">
+                                            <tr><td colspan="4" class="admin-empty-state">Loading students...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-compass"></i></div>
+                                    <h2>Recent Career Predictions</h2>
+                                </div>
+                                <button type="button" class="btn btn-outline btn-small" onclick="openAcademicsTab('predictions')">All Records</button>
+                            </div>
+                            <div class="dash-card-body" style="padding: 0;">
+                                <div class="admin-table-wrap">
+                                    <table class="admin-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Student</th>
+                                                <th>Target Role</th>
+                                                <th>Readiness</th>
+                                                <th>Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="overview-recent-predictions-body">
+                                            <tr><td colspan="4" class="admin-empty-state">Loading predictions...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </section>
+
+                <!-- ══════════════════════════════════════════════════
+                     VIEW 2: STUDENTS (USER MANAGEMENT)
+                     ══════════════════════════════════════════════════ -->
+                <section id="view-students" class="admin-view">
+                    <div class="page-intro-banner">
+                        <div class="page-intro-text">
+                            <h1>Student Directory &amp; Profile Management</h1>
+                            <p>Search, filter, inspect individual student profiles, manage saved academic data, and run AI career predictions.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="btn-students-add">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>Register Student</span>
+                        </button>
+                    </div>
+
+                    <!-- Search & Filters Toolbar -->
+                    <div class="admin-toolbar">
+                        <div class="admin-filter-group">
+                            <div class="admin-search-input">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="students-search" placeholder="Search by name, email, branch, or ID...">
+                            </div>
+                            <select id="students-filter-branch" class="admin-select">
+                                <option value="">All Branches</option>
+                            </select>
+                            <select id="students-filter-cohort" class="admin-select">
+                                <option value="">All Cohorts</option>
+                            </select>
+                            <select id="students-filter-status" class="admin-select">
+                                <option value="">All Status</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                            <select id="students-filter-backlogs" class="admin-select">
+                                <option value="">All Backlogs</option>
+                                <option value="false">Zero Backlogs</option>
+                                <option value="true">Has Backlogs</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-small" id="students-reset-filters">
+                            <i class="fa-solid fa-filter-circle-xmark"></i>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+
+                    <!-- Students Table Card -->
+                    <div class="dash-card">
+                        <div class="dash-card-header">
+                            <div class="dash-card-title-group">
+                                <div class="dash-card-icon"><i class="fa-solid fa-users"></i></div>
+                                <h2>Registered Students (<span id="students-total-count">0</span>)</h2>
+                            </div>
+                            <span class="badge badge-neutral">Click any student to open full profile</span>
+                        </div>
+                        <div class="dash-card-body" style="padding: 0;">
+                            <div class="admin-table-wrap">
+                                <table class="admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Student</th>
+                                            <th>Branch &amp; Cohort</th>
+                                            <th>CGPA / Backlogs</th>
+                                            <th>Placement &amp; Role</th>
+                                            <th>Registered On</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="students-table-body">
+                                        <tr><td colspan="8" class="admin-empty-state">Loading students...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="admin-pagination" id="students-pagination">
+                                <span id="students-page-info">Showing 0 students</span>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <button type="button" class="btn btn-outline btn-small" id="students-prev-page" disabled>Prev</button>
+                                    <button type="button" class="btn btn-outline btn-small" id="students-next-page" disabled>Next</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ══════════════════════════════════════════════════
+                     VIEW 3: ACADEMICS, SKILLS & CAREER PREDICTIONS
+                     ══════════════════════════════════════════════════ -->
+                <section id="view-academics" class="admin-view">
+                    <div class="page-intro-banner">
+                        <div class="page-intro-text">
+                            <h1>Academic Data, Skills &amp; Prediction Management</h1>
+                            <p>Select a student to save CGPA, semester-wise marks, backlogs, technical skills, certifications, GitHub/LeetCode progress, and career prediction records.</p>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                            <select id="acad-student-select" class="admin-select" style="min-width: 240px; font-weight: 600;">
+                                <option value="">Select a student...</option>
+                            </select>
+                            <button type="button" class="btn btn-primary btn-small" id="btn-acad-run-assessment">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Run AI Assessment</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Sub-tabs -->
+                    <div class="admin-subtabs" role="tablist">
+                        <button type="button" class="admin-subtab-btn active" data-subtab="academics-marks">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                            <span>CGPA, Marks &amp; Backlogs</span>
+                        </button>
+                        <button type="button" class="admin-subtab-btn" data-subtab="academics-skills">
+                            <i class="fa-solid fa-code"></i>
+                            <span>Skills, Certifications &amp; Platforms</span>
+                        </button>
+                        <button type="button" class="admin-subtab-btn" data-subtab="academics-predictions">
+                            <i class="fa-solid fa-compass"></i>
+                            <span>Career Prediction Records</span>
+                        </button>
+                    </div>
+
+                    <!-- Sub-pane 3A: CGPA, Semester Marks & Backlogs -->
+                    <div id="subpane-academics-marks" class="admin-subpane active">
+                        <div class="dashboard-grid-2x2" style="margin-bottom: 1.5rem;">
+                            <!-- Form: Save Semester Academic Record -->
+                            <div class="dash-card">
+                                <div class="dash-card-header">
+                                    <div class="dash-card-title-group">
+                                        <div class="dash-card-icon"><i class="fa-solid fa-pen-to-square"></i></div>
+                                        <h2>Save Semester Academic Record</h2>
+                                    </div>
+                                    <span class="badge badge-success">DB Linked</span>
+                                </div>
+                                <div class="dash-card-body">
+                                    <form id="acad-record-form">
+                                        <div class="form-row-3">
+                                            <div class="form-group">
+                                                <label class="form-label" for="acad-semester">Semester (1-12)</label>
+                                                <input type="number" id="acad-semester" class="form-control" min="1" max="12" value="6" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="acad-cgpa">CGPA (0-10)</label>
+                                                <input type="number" step="0.01" id="acad-cgpa" class="form-control" min="0" max="10" placeholder="8.50" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="acad-sgpa">SGPA (0-10)</label>
+                                                <input type="number" step="0.01" id="acad-sgpa" class="form-control" min="0" max="10" placeholder="8.70">
+                                            </div>
+                                        </div>
+
+                                        <div class="form-row-3">
+                                            <div class="form-group">
+                                                <label class="form-label" for="acad-marks-pct">Semester Marks (%)</label>
+                                                <input type="number" step="0.1" id="acad-marks-pct" class="form-control" min="0" max="100" placeholder="84.5">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="acad-attendance">Attendance (%)</label>
+                                                <input type="number" step="0.1" id="acad-attendance" class="form-control" min="0" max="100" value="85">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="acad-backlogs">Active Backlogs</label>
+                                                <input type="number" id="acad-backlogs" class="form-control" min="0" value="0">
+                                            </div>
+                                        </div>
+
+                                        <div class="form-row-3">
+                                            <div class="form-group">
+                                                <label class="form-label" for="acad-tenth">10th Score (%)</label>
+                                                <input type="number" step="0.1" id="acad-tenth" class="form-control" min="0" max="100" placeholder="90.0">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="acad-twelfth">12th Score (%)</label>
+                                                <input type="number" step="0.1" id="acad-twelfth" class="form-control" min="0" max="100" placeholder="88.0">
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" for="acad-credits">Credits Cleared</label>
+                                                <input type="number" id="acad-credits" class="form-control" min="0" placeholder="120">
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="form-label" for="acad-remarks">Academic History Notes / Remarks</label>
+                                            <input type="text" id="acad-remarks" class="form-control" placeholder="e.g., Dean's List, Cleared all core labs">
+                                        </div>
+
+                                        <!-- Subject-wise marks builder -->
+                                        <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid #F1F5F9;">
+                                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+                                                <span class="form-label" style="margin: 0;">Subject-Wise Marks</span>
+                                                <button type="button" class="btn btn-outline btn-small" id="btn-add-subject-row">
+                                                    <i class="fa-solid fa-plus"></i> Add Subject
+                                                </button>
+                                            </div>
+                                            <div id="acad-subjects-container"></div>
+                                        </div>
+
+                                        <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 1.25rem;">
+                                            <button type="submit" class="btn btn-primary" id="btn-save-academic-record">
+                                                <i class="fa-solid fa-floppy-disk"></i>
+                                                <span>Save Academic Record</span>
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Selected Student Academic History -->
+                            <div class="dash-card">
+                                <div class="dash-card-header">
+                                    <div class="dash-card-title-group">
+                                        <div class="dash-card-icon"><i class="fa-solid fa-table-list"></i></div>
+                                        <h2>Saved Academic History</h2>
+                                    </div>
+                                    <span class="badge badge-neutral" id="acad-history-student-label">No student selected</span>
+                                </div>
+                                <div class="dash-card-body" style="padding: 0;">
+                                    <div class="admin-table-wrap">
+                                        <table class="admin-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Sem</th>
+                                                    <th>CGPA / SGPA</th>
+                                                    <th>Marks %</th>
+                                                    <th>Attendance</th>
+                                                    <th>Backlogs</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="acad-student-history-body">
+                                                <tr><td colspan="6" class="admin-empty-state">Select a student to view semester history.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- All Students Academic Records Directory -->
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-school"></i></div>
+                                    <h2>All Students Academic Ledger</h2>
+                                </div>
+                                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                    <input type="text" id="acad-all-search" class="form-control" style="padding: 0.4rem 0.75rem; font-size: 0.8rem; width: 220px;" placeholder="Filter ledger by student...">
+                                </div>
+                            </div>
+                            <div class="dash-card-body" style="padding: 0;">
+                                <div class="admin-table-wrap">
+                                    <table class="admin-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Student</th>
+                                                <th>Branch</th>
+                                                <th>Sem</th>
+                                                <th>CGPA</th>
+                                                <th>SGPA</th>
+                                                <th>Marks %</th>
+                                                <th>10th / 12th</th>
+                                                <th>Attendance</th>
+                                                <th>Backlogs</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="acad-all-ledger-body">
+                                            <tr><td colspan="9" class="admin-empty-state">Loading academic ledger...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sub-pane 3B: Technical Skills, Certifications & GitHub/LeetCode -->
+                    <div id="subpane-academics-skills" class="admin-subpane">
+                        <form id="acad-skills-form" class="dashboard-grid-2x2">
+                            <!-- Card 1: Technical Skills & Scores -->
+                            <div class="dash-card">
+                                <div class="dash-card-header">
+                                    <div class="dash-card-title-group">
+                                        <div class="dash-card-icon"><i class="fa-solid fa-laptop-code"></i></div>
+                                        <h2>Technical Skills &amp; Proficiencies</h2>
+                                    </div>
+                                    <span class="badge badge-success">Skill Vector</span>
+                                </div>
+                                <div class="dash-card-body">
+                                    <div class="form-row-2">
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-dsa">DSA Score (0-100)</label>
+                                            <input type="number" step="0.1" min="0" max="100" id="sk-dsa" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-python">Python Prof (0-100)</label>
+                                            <input type="number" step="0.1" min="0" max="100" id="sk-python" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-cpp">C++ Prof (0-100)</label>
+                                            <input type="number" step="0.1" min="0" max="100" id="sk-cpp" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-aiml">AI / ML Knowledge (0-100)</label>
+                                            <input type="number" step="0.1" min="0" max="100" id="sk-aiml" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-comm">Communication (0-100)</label>
+                                            <input type="number" step="0.1" min="0" max="100" id="sk-comm" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-projects">Projects Completed</label>
+                                            <input type="number" min="0" id="sk-projects" class="form-control" value="0">
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group" style="margin-top: 0.75rem;">
+                                        <label class="form-label" for="sk-internship">Internship Experience (Months)</label>
+                                        <input type="number" min="0" id="sk-internship" class="form-control" value="0">
+                                    </div>
+
+                                    <!-- Technical Skill Tags -->
+                                    <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid #F1F5F9;">
+                                        <label class="form-label">Technical Skills Tags</label>
+                                        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                            <input type="text" id="sk-new-tag-input" class="form-control" placeholder="e.g. Python, React, SQL, Docker">
+                                            <button type="button" class="btn btn-outline btn-small" id="btn-add-skill-tag">Add</button>
+                                        </div>
+                                        <div id="sk-tags-list" class="tag-list"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Card 2: Certifications & GitHub / LeetCode Progress -->
+                            <div class="dash-card">
+                                <div class="dash-card-header">
+                                    <div class="dash-card-title-group">
+                                        <div class="dash-card-icon"><i class="fa-solid fa-certificate"></i></div>
+                                        <h2>Certifications, GitHub &amp; LeetCode</h2>
+                                    </div>
+                                    <button type="button" class="btn btn-outline btn-small" id="btn-sync-student-platforms">
+                                        <i class="fa-solid fa-arrows-rotate"></i>
+                                        <span>Live Sync</span>
+                                    </button>
+                                </div>
+                                <div class="dash-card-body">
+                                    <div class="form-row-2">
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-github-handle">GitHub Username</label>
+                                            <input type="text" id="sk-github-handle" class="form-control" placeholder="octocat">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-leetcode-handle">LeetCode Username</label>
+                                            <input type="text" id="sk-leetcode-handle" class="form-control" placeholder="coder_handle">
+                                        </div>
+                                    </div>
+
+                                    <div class="form-row-3">
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-commits">GitHub Commits</label>
+                                            <input type="number" min="0" id="sk-commits" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-repos">GitHub Repos</label>
+                                            <input type="number" min="0" id="sk-repos" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-rating">LeetCode Rating</label>
+                                            <input type="number" step="0.1" min="0" id="sk-rating" class="form-control" value="0">
+                                        </div>
+                                    </div>
+
+                                    <div class="form-row-4" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.65rem;">
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-solved">Solved</label>
+                                            <input type="number" min="0" id="sk-solved" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-lc-easy">Easy</label>
+                                            <input type="number" min="0" id="sk-lc-easy" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-lc-medium">Medium</label>
+                                            <input type="number" min="0" id="sk-lc-medium" class="form-control" value="0">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="sk-lc-hard">Hard</label>
+                                            <input type="number" min="0" id="sk-lc-hard" class="form-control" value="0">
+                                        </div>
+                                    </div>
+
+                                    <!-- Certifications Builder -->
+                                    <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid #F1F5F9;">
+                                        <label class="form-label">Verified Certifications</label>
+                                        <div style="display: grid; grid-template-columns: 2fr 1.5fr 0.9fr auto; gap: 0.45rem; margin-bottom: 0.75rem;">
+                                            <input type="text" id="cert-name-input" class="form-control" placeholder="Certification Name">
+                                            <input type="text" id="cert-issuer-input" class="form-control" placeholder="Issuer (e.g. AWS)">
+                                            <input type="number" id="cert-year-input" class="form-control" placeholder="Year" min="2015" max="2035">
+                                            <button type="button" class="btn btn-outline btn-small" id="btn-add-cert">Add</button>
+                                        </div>
+                                        <div id="sk-certs-list" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+                                    </div>
+
+                                    <div style="display: flex; justify-content: flex-end; margin-top: 1.25rem;">
+                                        <button type="submit" class="btn btn-primary" id="btn-save-skills-platforms">
+                                            <i class="fa-solid fa-floppy-disk"></i>
+                                            <span>Save Skills &amp; Platforms</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Sub-pane 3C: Career Prediction Records -->
+                    <div id="subpane-academics-predictions" class="admin-subpane">
+                        <div class="admin-toolbar">
+                            <div class="admin-filter-group">
+                                <div class="admin-search-input">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="pred-search" placeholder="Search predictions by student or career role...">
+                                </div>
+                                <select id="pred-filter-tier" class="admin-select">
+                                    <option value="">All Readiness Tiers</option>
+                                    <option value="Highly Prepared">Highly Prepared</option>
+                                    <option value="Prepared">Prepared</option>
+                                    <option value="Needs Improvement">Needs Improvement</option>
+                                    <option value="High Risk / Action Required">High Risk / Action Required</option>
+                                </select>
+                                <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; cursor: pointer;">
+                                    <input type="checkbox" id="pred-filter-selected-student"> Selected student only
+                                </label>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-small" id="btn-pred-run-now">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Generate &amp; Save Prediction</span>
+                            </button>
+                        </div>
+
+                        <div id="predictions-records-container">
+                            <div class="admin-empty-state">Loading career prediction records...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ══════════════════════════════════════════════════
+                     VIEW 4: STUDENT ANALYTICS
+                     ══════════════════════════════════════════════════ -->
+                <section id="view-analytics" class="admin-view">
+                    <div class="page-intro-banner">
+                        <div class="page-intro-text">
+                            <h1>Student Performance &amp; Cohort Analytics</h1>
+                            <p>Live SQLite aggregation of CGPA trajectories, branch comparisons, skills distribution, and placement progress.</p>
+                        </div>
+                        <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+                            <select id="analytics-filter-branch" class="admin-select">
+                                <option value="">All Branches</option>
+                            </select>
+                            <select id="analytics-filter-cohort" class="admin-select">
+                                <option value="">All Cohorts</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 2x2 Charts -->
+                    <section class="dashboard-grid-2x2" style="margin-bottom: 1.75rem;">
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-chart-line"></i></div>
+                                    <h2>CGPA Performance Across Semesters</h2>
+                                </div>
+                                <span class="badge badge-success">Avg / Min / Max</span>
+                            </div>
+                            <div class="dash-card-body">
+                                <div style="height: 260px; position: relative;">
+                                    <canvas id="analyticsCgpaSemChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-code-compare"></i></div>
+                                    <h2>Branch Academic &amp; Readiness Comparison</h2>
+                                </div>
+                                <span class="badge badge-info">By Department</span>
+                            </div>
+                            <div class="dash-card-body">
+                                <div style="height: 260px; position: relative;">
+                                    <canvas id="analyticsBranchChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-layer-group"></i></div>
+                                    <h2>Cohort Skills Distribution</h2>
+                                </div>
+                                <span class="badge badge-purple">Mean Competency</span>
+                            </div>
+                            <div class="dash-card-body">
+                                <div style="height: 260px; position: relative;">
+                                    <canvas id="analyticsSkillsRadarChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-tags"></i></div>
+                                    <h2>Technical Stack Frequency</h2>
+                                </div>
+                                <span class="badge badge-neutral">Saved Skills</span>
+                            </div>
+                            <div class="dash-card-body">
+                                <div style="height: 260px; position: relative;">
+                                    <canvas id="analyticsTechTagsChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Student Progress Analytics Tables -->
+                    <section class="dashboard-grid-2x2">
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-trophy"></i></div>
+                                    <h2>Top Performing Students</h2>
+                                </div>
+                                <span class="badge badge-success">Highest Readiness</span>
+                            </div>
+                            <div class="dash-card-body" style="padding: 0;">
+                                <div class="admin-table-wrap">
+                                    <table class="admin-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Student</th>
+                                                <th>CGPA</th>
+                                                <th>Readiness</th>
+                                                <th>Top Career</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="analytics-top-performers-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon" style="background: #FEF2F2; color: #DC2626; border-color: #FECACA;"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                                    <h2>Students Needing Intervention</h2>
+                                </div>
+                                <span class="badge badge-warning">Backlogs / Low CGPA</span>
+                            </div>
+                            <div class="dash-card-body" style="padding: 0;">
+                                <div class="admin-table-wrap">
+                                    <table class="admin-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Student</th>
+                                                <th>CGPA</th>
+                                                <th>Backlogs</th>
+                                                <th>Readiness</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="analytics-attention-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </section>
+
+                <!-- ══════════════════════════════════════════════════
+                     VIEW 5: SETTINGS
+                     ══════════════════════════════════════════════════ -->
+                <section id="view-settings" class="admin-view">
+                    <div class="page-intro-banner">
+                        <div class="page-intro-text">
+                            <h1>Platform &amp; Administrator Settings</h1>
+                            <p>Configure institution eligibility thresholds, placement criteria, and administrator accounts stored in SQLite.</p>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="btn-save-platform-settings">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Save Platform Settings</span>
+                        </button>
+                    </div>
+
+                    <div class="dashboard-grid-2x2" style="margin-bottom: 1.5rem;">
+                        <!-- Platform Configuration -->
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-sliders"></i></div>
+                                    <h2>Placement Eligibility &amp; Cycle Rules</h2>
+                                </div>
+                                <span class="badge badge-success">Persisted in DB</span>
+                            </div>
+                            <div class="dash-card-body">
+                                <form id="admin-platform-settings-form">
+                                    <div class="form-group">
+                                        <label class="form-label" for="set-institution-name">Institution / Cell Name</label>
+                                        <input type="text" id="set-institution-name" class="form-control">
+                                    </div>
+                                    <div class="form-row-2">
+                                        <div class="form-group">
+                                            <label class="form-label" for="set-academic-year">Academic Year</label>
+                                            <input type="text" id="set-academic-year" class="form-control">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="set-min-cgpa">Min CGPA Eligibility</label>
+                                            <input type="number" step="0.1" min="0" max="10" id="set-min-cgpa" class="form-control">
+                                        </div>
+                                    </div>
+                                    <div class="form-row-2">
+                                        <div class="form-group">
+                                            <label class="form-label" for="set-readiness-threshold">Target Readiness (%)</label>
+                                            <input type="number" min="0" max="100" id="set-readiness-threshold" class="form-control">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="set-max-backlogs">Max Allowed Backlogs</label>
+                                            <input type="number" min="0" id="set-max-backlogs" class="form-control">
+                                        </div>
+                                    </div>
+                                    <div class="form-row-2" style="margin-top: 0.5rem;">
+                                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                            <input type="checkbox" id="set-auto-sync"> Enable Auto GitHub/LeetCode Sync
+                                        </label>
+                                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                            <input type="checkbox" id="set-allow-guest"> Allow Public Guest Mode
+                                        </label>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Admin Security & Accounts -->
+                        <div class="dash-card">
+                            <div class="dash-card-header">
+                                <div class="dash-card-title-group">
+                                    <div class="dash-card-icon"><i class="fa-solid fa-user-shield"></i></div>
+                                    <h2>Administrator Accounts &amp; Security</h2>
+                                </div>
+                                <span class="badge badge-info">Role-Based Auth</span>
+                            </div>
+                            <div class="dash-card-body">
+                                <h4 style="font-size: 0.85rem; margin-bottom: 0.5rem;">Authorized Administrators</h4>
+                                <div id="admin-accounts-list" style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.25rem;"></div>
+
+                                <form id="admin-create-admin-form" style="padding-top: 1rem; border-top: 1px solid #F1F5F9;">
+                                    <h4 style="font-size: 0.85rem; margin-bottom: 0.75rem;">Add New Administrator</h4>
+                                    <div class="form-row-2">
+                                        <div class="form-group">
+                                            <label class="form-label" for="new-admin-name">Full Name</label>
+                                            <input type="text" id="new-admin-name" class="form-control" placeholder="Placement Officer" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="new-admin-email">Email</label>
+                                            <input type="email" id="new-admin-email" class="form-control" placeholder="officer@dron.ai" required>
+                                        </div>
+                                    </div>
+                                    <div style="display: flex; gap: 0.65rem; align-items: flex-end;">
+                                        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                                            <label class="form-label" for="new-admin-password">Password (min 6 chars)</label>
+                                            <input type="password" id="new-admin-password" class="form-control" minlength="6" required>
+                                        </div>
+                                        <button type="submit" class="btn btn-outline btn-small" style="height: 42px;">
+                                            <i class="fa-solid fa-plus"></i> Create Admin
+                                        </button>
+                                    </div>
+                                </form>
+
+                                <form id="admin-change-pw-form" style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #F1F5F9;">
+                                    <h4 style="font-size: 0.85rem; margin-bottom: 0.75rem;">Change My Password</h4>
+                                    <div class="form-row-2">
+                                        <div class="form-group">
+                                            <label class="form-label" for="pw-current">Current Password</label>
+                                            <input type="password" id="pw-current" class="form-control" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="pw-new">New Password</label>
+                                            <input type="password" id="pw-new" class="form-control" minlength="6" required>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-outline btn-small">Update Password</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         3. SLIDE-OVER INDIVIDUAL STUDENT PROFILE DRAWER
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="student-profile-drawer" class="admin-drawer-overlay" aria-hidden="true">
+        <div class="admin-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-student-name">
+            <div class="admin-drawer-header">
+                <div class="student-cell">
+                    <div class="student-avatar-sm" id="drawer-student-avatar" style="width: 44px; height: 44px; font-size: 1rem;">ST</div>
+                    <div>
+                        <h2 id="drawer-student-name" style="font-size: 1.15rem; margin: 0;">Student Name</h2>
+                        <div id="drawer-student-meta" class="student-cell-sub">ID #-- &bull; email</div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <button type="button" class="btn btn-primary btn-small" id="drawer-btn-run-prediction">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Run Assessment
+                    </button>
+                    <button type="button" class="btn btn-outline btn-small" id="drawer-btn-manage-academics">
+                        <i class="fa-solid fa-pen"></i> Edit Academics
+                    </button>
+                    <button type="button" class="ig-btn-close" id="drawer-close-btn" aria-label="Close profile">
+                        <i class="fa-solid fa-xmark" style="font-size: 1.1rem;"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="admin-drawer-body">
+                <div id="drawer-body-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         4. CREATE / EDIT STUDENT MODAL
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="student-modal" class="admin-modal-overlay" aria-hidden="true">
+        <div class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="student-modal-title">
+            <div class="admin-modal-header">
+                <h3 id="student-modal-title" style="font-size: 1rem; margin: 0;">Register New Student</h3>
+                <button type="button" class="ig-btn-close" onclick="closeStudentModal()" aria-label="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="student-modal-form">
+                <div class="admin-modal-body">
+                    <input type="hidden" id="modal-student-id">
+                    <div class="form-group">
+                        <label class="form-label" for="modal-student-name">Full Name</label>
+                        <input type="text" id="modal-student-name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="modal-student-email">Email Address</label>
+                        <input type="email" id="modal-student-email" class="form-control" required>
+                    </div>
+                    <div class="form-group" id="modal-password-group">
+                        <label class="form-label" for="modal-student-password">Initial Password (min 6 chars)</label>
+                        <input type="password" id="modal-student-password" class="form-control" minlength="6">
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label" for="modal-student-branch">Academic Branch</label>
+                            <input type="text" id="modal-student-branch" class="form-control" placeholder="Computer Science & Engineering">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="modal-student-cohort">Cohort Year</label>
+                            <input type="number" id="modal-student-cohort" class="form-control" value="2026" min="1990" max="2050">
+                        </div>
+                    </div>
+                    <div class="form-group" id="modal-active-group" style="display: none; margin-top: 0.5rem;">
+                        <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="checkbox" id="modal-student-active" checked> Account is Active
+                        </label>
+                    </div>
+                </div>
+                <div class="admin-modal-footer">
+                    <button type="button" class="btn btn-outline btn-small" onclick="closeStudentModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-small" id="student-modal-submit">Save Student</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="admin-toast" class="toast-notification" role="status" aria-live="polite"></div>
+
+    <!-- Scripts -->
+    <script src="../js/api.js"></script>
+    <script src="../js/admin.js"></script>
+</body>
+</html>

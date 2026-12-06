@@ -120,10 +120,17 @@ def generate_roadmap(student_id: int, target_career: str) -> Dict[str, Any]:
     )
 
     # ── 9. Persist roadmap in ml_predictions (audit trail) ─────────────────────
+    improvement_suggestions = [
+        f"{phase.get('title')}: {phase.get('milestone')}"
+        for phase in roadmap
+        if phase.get("title")
+    ]
     prediction_row = MLPrediction(
         student_id=student_id,
         target_career_path=target_career,
         roadmap_json=json.dumps(roadmap),
+        skill_gaps_json=json.dumps(skill_gaps),
+        improvement_suggestions_json=json.dumps(improvement_suggestions),
     )
     db.session.add(prediction_row)
     try:

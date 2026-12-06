@@ -80,6 +80,11 @@ def login():
 
     try:
         result = auth_service.authenticate_student(email, password)
+    except PermissionError as exc:
+        reason = str(exc)
+        if reason == "account_deactivated":
+            return jsonify({"error": "Account is deactivated. Contact an administrator."}), 403
+        return jsonify({"error": "Access denied"}), 403
     except ValueError:
         return jsonify({"error": "Invalid credentials"}), 401
 

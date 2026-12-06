@@ -204,6 +204,8 @@ async function syncProfileToBackend(profile, allowReauth = true) {
                 cgpa: Math.min(10, Math.max(0, toFinite(profile.cgpa, 8.0))),
                 attendance_pct: Math.min(100, Math.max(0, toFinite(profile.attendancePct, 85.0))),
                 active_backlogs: Math.max(0, Math.round(toFinite(profile.activeBacklogs, 0))),
+                tenth_pct: profile.tenthPct !== undefined && profile.tenthPct !== "" ? Math.min(100, Math.max(0, toFinite(profile.tenthPct, 0))) : undefined,
+                twelfth_pct: profile.twelfthPct !== undefined && profile.twelfthPct !== "" ? Math.min(100, Math.max(0, toFinite(profile.twelfthPct, 0))) : undefined,
             }
         ],
         skills: {
@@ -217,8 +219,21 @@ async function syncProfileToBackend(profile, allowReauth = true) {
             contest_rating: Math.max(0, toFinite(profile.contestRating, 1550.0)),
             project_count: Math.max(0, Math.round(toFinite(profile.projectsCount, 4))),
             internship_exp: Math.max(0, Math.round(toFinite(profile.internshipsCount, 0)) * 3),
+            technical_skills: skillsList,
+            certifications_count: Math.max(0, Math.round(toFinite(profile.certificationsCount, 0))),
         }
     };
+
+    if (profile.fullName && String(profile.fullName).trim()) {
+        payload.full_name = String(profile.fullName).trim();
+    }
+    if (profile.branch && String(profile.branch).trim()) {
+        payload.academic_branch = String(profile.branch).trim();
+    }
+    const cohortNum = parseInt(profile.cohortYear, 10);
+    if (Number.isFinite(cohortNum) && cohortNum >= 1900 && cohortNum <= 2100) {
+        payload.cohort_year = cohortNum;
+    }
 
     if (profile.githubUrl || profile.leetcodeUrl) {
         payload.platform_links = {
@@ -393,7 +408,841 @@ function hydrateCommonUI(profile) {
             sidebar.classList.toggle("open");
         });
     }
+
+    // 4. Initialize Instagram-Style Profile & Settings Bar (Top Header Far Right)
+    initInstagramSettingsBar(profile);
 }
+
+// ═══════════════════════════════════════════════════════════════
+// Instagram-Style Profile, Settings & Multi-Account Controller
+// ═══════════════════════════════════════════════════════════════
+const DEFAULT_SAVED_ACCOUNTS = [
+    {
+        id: 1,
+        fullName: "Rohan Jha",
+        email: "rohan@dron.ai",
+        branch: "Computer Science & Engineering",
+        cohortYear: "2026",
+        avatar: "RJ",
+        isDemo: true
+    },
+    {
+        id: 2,
+        fullName: "Priya Sharma",
+        email: "priya@dron.ai",
+        branch: "Information Technology",
+        cohortYear: "2026",
+        avatar: "PS",
+        isDemo: true
+    },
+    {
+        id: 3,
+        fullName: "Alex Rivera",
+        email: "alex@dron.ai",
+        branch: "Data Science & AI",
+        cohortYear: "2026",
+        avatar: "AR",
+        isDemo: true
+    }
+];
+
+function getSavedAccounts() {
+    try {
+        const stored = localStorage.getItem("dron_saved_accounts");
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+    } catch (e) {
+        console.warn("Could not read saved accounts:", e);
+    }
+    localStorage.setItem("dron_saved_accounts", JSON.stringify(DEFAULT_SAVED_ACCOUNTS));
+    return DEFAULT_SAVED_ACCOUNTS;
+}
+
+function saveAccountsList(accounts) {
+    try {
+        localStorage.setItem("dron_saved_accounts", JSON.stringify(accounts));
+    } catch (e) {
+        console.error("Could not persist saved accounts:", e);
+    }
+}
+
+function showInstagramToast(message, type = "success") {
+    let toast = document.getElementById("ig-toast-notification");
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "ig-toast-notification";
+        toast.className = "toast-notification";
+        document.body.appendChild(toast);
+    }
+    const icon = type === "error"
+        ? '<i class="fa-solid fa-circle-exclamation" style="color: #EF4444;"></i>'
+        : '<i class="fa-solid fa-circle-check" style="color: #22C55E;"></i>';
+    toast.innerHTML = `<span class="toast-icon">${icon}</span> <span>${message}</span>`;
+    toast.classList.add("show");
+    setTimeout(() => {
+        toast.classList.remove("show");
+    }, 3200);
+}
+
+function initInstagramSettingsBar(profile) {
+    if (!profile) return;
+
+    // 1. Locate or create wrapper in header-right
+    let wrapper = document.getElementById("instagram-settings-wrapper");
+    if (!wrapper) {
+        const headerRight = document.querySelector(".header-right");
+        if (!headerRight) return;
+        wrapper = document.createElement("div");
+        wrapper.id = "instagram-settings-wrapper";
+        wrapper.className = "instagram-settings-wrapper";
+        headerRight.appendChild(wrapper);
+    }
+
+    // 2. Compute initials & display names
+    const fullName = profile.fullName || "Student Profile";
+    const firstName = fullName.trim().split(/\s+/)[0] || "Student";
+    const initials = fullName
+        .trim()
+        .split(/\s+/)
+        .map((n) => n[0])
+        .join("")
+        .substring(0, 2)
+        .toUpperCase() || "ST";
+
+    const savedAccounts = getSavedAccounts();
+    const activeEmail = localStorage.getItem("dron_active_account_email") || profile.email || "rohan@dron.ai";
+
+    // Synchronize active account entry with current profile full name
+    const activeIdx = savedAccounts.findIndex((acc) => acc.email.toLowerCase() === activeEmail.toLowerCase());
+    if (activeIdx !== -1) {
+        savedAccounts[activeIdx].fullName = fullName;
+        savedAccounts[activeIdx].avatar = initials;
+        saveAccountsList(savedAccounts);
+    }
+
+    // 3. Render Trigger & Dropdown HTML inside wrapper
+    wrapper.innerHTML = `
+        <button type="button" class="instagram-settings-trigger" id="instagram-settings-trigger" aria-label="Open Settings and Account Switcher" title="Accounts & Settings" aria-expanded="false">
+            <div class="instagram-avatar-ring">
+                <div class="instagram-avatar-thumb" id="ig-header-avatar">${initials}</div>
+            </div>
+            <div class="instagram-trigger-text">
+                <span class="instagram-trigger-name" id="ig-header-name">${firstName}</span>
+                <i class="fa-solid fa-chevron-down instagram-trigger-caret" id="ig-trigger-caret"></i>
+            </div>
+            <div class="instagram-gear-pill" title="Platform Settings">
+                <i class="fa-solid fa-gear"></i>
+            </div>
+        </button>
+
+        <div class="instagram-settings-dropdown" id="instagram-settings-dropdown" role="menu">
+            <div class="ig-dropdown-header">
+                <div class="ig-dropdown-title">
+                    <i class="fa-brands fa-instagram" style="color: #E1306C; font-size: 1rem;"></i>
+                    <span>Account &amp; Settings</span>
+                </div>
+                <button type="button" class="ig-btn-close" id="ig-btn-close-dropdown" aria-label="Close menu">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Active User Profile Card with Instagram Story Gradient Ring -->
+            <div class="ig-active-user-card">
+                <div class="ig-user-header-row">
+                    <div class="ig-big-avatar-ring">
+                        <div class="ig-big-avatar-thumb" id="ig-menu-avatar">${initials}</div>
+                    </div>
+                    <div class="ig-user-details">
+                        <div class="ig-user-fullname" id="ig-menu-fullname">${fullName}</div>
+                        <div class="ig-user-email" id="ig-menu-email">${activeEmail}</div>
+                        <div class="ig-user-badge-row">
+                            <span class="ig-status-pill">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Active</span>
+                            </span>
+                            <button type="button" class="ig-edit-name-btn" id="ig-toggle-edit-name-btn" title="Edit your display name">
+                                <i class="fa-solid fa-pen"></i>
+                                <span>Edit Name</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inline Name Editor (Instagram Style) -->
+                <div class="ig-name-editor-box" id="ig-name-editor-box">
+                    <label class="ig-editor-label" for="ig-name-input">Change Full Name</label>
+                    <input type="text" id="ig-name-input" class="ig-editor-input" value="${fullName}" placeholder="Enter full name" maxlength="60">
+                    <div class="ig-editor-actions">
+                        <button type="button" class="ig-btn-cancel" id="ig-cancel-name-btn">Cancel</button>
+                        <button type="button" class="ig-btn-save" id="ig-save-name-btn">
+                            <i class="fa-solid fa-check"></i> Save
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Switch Accounts Section -->
+            <div class="ig-section-label">
+                <span>Switch Accounts</span>
+                <span style="font-size: 0.65rem; color: #3B82F6; font-weight: 600;">INSTANT</span>
+            </div>
+            <div class="ig-accounts-list" id="ig-accounts-list">
+                <!-- Injected below -->
+            </div>
+
+            <!-- Menu Actions -->
+            <div class="ig-menu-actions">
+                <button type="button" class="ig-menu-item" id="ig-btn-open-add-account">
+                    <i class="fa-solid fa-user-plus" style="color: #3B82F6;"></i>
+                    <span>Log In to Existing Account</span>
+                </button>
+                <button type="button" class="ig-menu-item" id="ig-btn-open-create-account">
+                    <i class="fa-solid fa-circle-plus" style="color: #10B981;"></i>
+                    <span>Create New Account</span>
+                </button>
+                <a href="settings.html" class="ig-menu-item">
+                    <i class="fa-solid fa-gear" style="color: #6366F1;"></i>
+                    <span>Settings &amp; Preferences</span>
+                </a>
+                <a href="input.html" class="ig-menu-item">
+                    <i class="fa-solid fa-id-badge" style="color: #F59E0B;"></i>
+                    <span>Full Profile Details</span>
+                </a>
+            </div>
+
+            <!-- Footer Logout -->
+            <div class="ig-menu-actions" style="border-top: 1px solid #F1F5F9; padding-top: 4px;">
+                <button type="button" class="ig-menu-item danger" id="ig-btn-logout-current">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Log Out (${firstName})</span>
+                </button>
+            </div>
+
+            <div class="ig-dropdown-footer">
+                <span style="cursor: pointer; text-decoration: underline;" id="ig-btn-logout-all">Log Out All Accounts</span>
+                <span>Dron AI &bull; v3.2</span>
+            </div>
+        </div>
+    `;
+
+    // 4. Render Accounts List
+    const accountsListContainer = document.getElementById("ig-accounts-list");
+    if (accountsListContainer) {
+        accountsListContainer.innerHTML = savedAccounts.map((acc) => {
+            const isActive = acc.email.toLowerCase() === activeEmail.toLowerCase();
+            return `
+                <div class="ig-account-row ${isActive ? "active" : ""}" data-email="${acc.email}">
+                    <div class="ig-account-row-left">
+                        <div class="ig-mini-avatar" style="${isActive ? "background: linear-gradient(135deg, #22C55E, #16A34A);" : "background: #334155;"}">
+                            ${acc.avatar || acc.fullName.substring(0, 2).toUpperCase()}
+                        </div>
+                        <div class="ig-account-info">
+                            <div class="ig-account-name">${acc.fullName}</div>
+                            <div class="ig-account-role">${acc.email}</div>
+                        </div>
+                    </div>
+                    ${isActive
+                        ? '<i class="fa-solid fa-circle-check ig-account-active-check" title="Currently Active"></i>'
+                        : '<span class="ig-btn-switch-pill"><i class="fa-solid fa-arrow-right-arrow-left"></i> Switch</span>'
+                    }
+                </div>
+            `;
+        }).join("");
+
+        // Attach switch handlers to inactive accounts
+        accountsListContainer.querySelectorAll(".ig-account-row").forEach((row) => {
+            row.addEventListener("click", () => {
+                const email = row.getAttribute("data-email");
+                if (email && email.toLowerCase() !== activeEmail.toLowerCase()) {
+                    performAccountSwitch(email);
+                }
+            });
+        });
+    }
+
+    // 5. Injected Modal Windows (Add Existing Account & Create New Account)
+    injectInstagramModals();
+
+    // 6. Setup Interaction Handlers
+    const trigger = document.getElementById("instagram-settings-trigger");
+    const dropdown = document.getElementById("instagram-settings-dropdown");
+    const closeBtn = document.getElementById("ig-btn-close-dropdown");
+
+    if (trigger && dropdown) {
+        trigger.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = dropdown.classList.contains("show");
+            if (isOpen) {
+                dropdown.classList.remove("show");
+                trigger.classList.remove("active");
+                trigger.setAttribute("aria-expanded", "false");
+            } else {
+                dropdown.classList.add("show");
+                trigger.classList.add("active");
+                trigger.setAttribute("aria-expanded", "true");
+            }
+        });
+
+        if (closeBtn) {
+            closeBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                dropdown.classList.remove("show");
+                trigger.classList.remove("active");
+                trigger.setAttribute("aria-expanded", "false");
+            });
+        }
+
+        // Close on click outside
+        document.addEventListener("click", (e) => {
+            if (!wrapper.contains(e.target)) {
+                dropdown.classList.remove("show");
+                trigger.classList.remove("active");
+                trigger.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        // Close on Escape
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                dropdown.classList.remove("show");
+                trigger.classList.remove("active");
+                trigger.setAttribute("aria-expanded", "false");
+                closeAllModals();
+            }
+        });
+    }
+
+    // 7. Inline Name Editor Handlers
+    const toggleEditBtn = document.getElementById("ig-toggle-edit-name-btn");
+    const editBox = document.getElementById("ig-name-editor-box");
+    const cancelEditBtn = document.getElementById("ig-cancel-name-btn");
+    const saveEditBtn = document.getElementById("ig-save-name-btn");
+    const nameInput = document.getElementById("ig-name-input");
+
+    if (toggleEditBtn && editBox) {
+        toggleEditBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editBox.classList.toggle("show");
+            if (editBox.classList.contains("show") && nameInput) {
+                nameInput.focus();
+                nameInput.select();
+            }
+        });
+    }
+
+    if (cancelEditBtn && editBox) {
+        cancelEditBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            editBox.classList.remove("show");
+        });
+    }
+
+    if (saveEditBtn && nameInput) {
+        saveEditBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const newName = nameInput.value.trim();
+            if (!newName) {
+                showInstagramToast("Name cannot be empty", "error");
+                return;
+            }
+
+            saveEditBtn.disabled = true;
+            saveEditBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving...`;
+
+            try {
+                // Update local profile object
+                profile.fullName = newName;
+                saveStudentProfile(profile);
+
+                // Update saved accounts list
+                const accounts = getSavedAccounts();
+                const newInitials = newName
+                    .trim()
+                    .split(/\s+/)
+                    .map((n) => n[0])
+                    .join("")
+                    .substring(0, 2)
+                    .toUpperCase() || "ST";
+
+                const matchIdx = accounts.findIndex((a) => a.email.toLowerCase() === activeEmail.toLowerCase());
+                if (matchIdx !== -1) {
+                    accounts[matchIdx].fullName = newName;
+                    accounts[matchIdx].avatar = newInitials;
+                    saveAccountsList(accounts);
+                }
+
+                // Live update all DOM elements displaying the name and initials
+                const first = newName.trim().split(/\s+/)[0];
+                const headerNameEl = document.getElementById("ig-header-name");
+                if (headerNameEl) headerNameEl.textContent = first;
+
+                const menuFullNameEl = document.getElementById("ig-menu-fullname");
+                if (menuFullNameEl) menuFullNameEl.textContent = newName;
+
+                const headerAvatarEl = document.getElementById("ig-header-avatar");
+                if (headerAvatarEl) headerAvatarEl.textContent = newInitials;
+
+                const menuAvatarEl = document.getElementById("ig-menu-avatar");
+                if (menuAvatarEl) menuAvatarEl.textContent = newInitials;
+
+                const greetingNameEl = document.getElementById("header-greeting-name");
+                if (greetingNameEl) greetingNameEl.textContent = first;
+
+                const sidebarNameEl = document.getElementById("sidebar-user-name");
+                if (sidebarNameEl) sidebarNameEl.textContent = newName;
+
+                const sidebarAvatarEl = document.getElementById("sidebar-user-avatar");
+                if (sidebarAvatarEl) sidebarAvatarEl.textContent = newInitials;
+
+                // Send background update to backend API if token exists
+                const token = localStorage.getItem("dron_ai_token");
+                if (token) {
+                    const baseUrl = getApiBaseUrl();
+                    fetchWithTimeout(`${baseUrl}/users/profile`, {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
+                        body: JSON.stringify({ full_name: newName })
+                    }, 3000).catch((err) => console.warn("Backend profile sync notice:", err));
+                }
+
+                showInstagramToast(`✓ Name updated to "${newName}"!`);
+                if (editBox) editBox.classList.remove("show");
+            } catch (err) {
+                console.error("Failed to update name:", err);
+                showInstagramToast("Failed to update name", "error");
+            } finally {
+                saveEditBtn.disabled = false;
+                saveEditBtn.innerHTML = `<i class="fa-solid fa-check"></i> Save`;
+            }
+        });
+    }
+
+    // 8. Open Modals Handlers
+    const btnOpenAdd = document.getElementById("ig-btn-open-add-account");
+    if (btnOpenAdd) {
+        btnOpenAdd.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (dropdown) dropdown.classList.remove("show");
+            if (trigger) trigger.classList.remove("active");
+            openModal("ig-add-account-modal");
+        });
+    }
+
+    const btnOpenCreate = document.getElementById("ig-btn-open-create-account");
+    if (btnOpenCreate) {
+        btnOpenCreate.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (dropdown) dropdown.classList.remove("show");
+            if (trigger) trigger.classList.remove("active");
+            openModal("ig-create-account-modal");
+        });
+    }
+
+    // 9. Logout Handlers
+    const btnLogoutCurrent = document.getElementById("ig-btn-logout-current");
+    if (btnLogoutCurrent) {
+        btnLogoutCurrent.addEventListener("click", (e) => {
+            e.stopPropagation();
+            localStorage.removeItem("dron_ai_token");
+            localStorage.removeItem("dron_is_guest");
+            showInstagramToast("Logged out successfully");
+            setTimeout(() => {
+                window.location.href = "login.html";
+            }, 600);
+        });
+    }
+
+    const btnLogoutAll = document.getElementById("ig-btn-logout-all");
+    if (btnLogoutAll) {
+        btnLogoutAll.addEventListener("click", (e) => {
+            e.stopPropagation();
+            localStorage.removeItem("dron_ai_token");
+            localStorage.removeItem("dron_is_guest");
+            localStorage.removeItem("dron_active_account_email");
+            showInstagramToast("Logged out of all accounts");
+            setTimeout(() => {
+                window.location.href = "login.html";
+            }, 600);
+        });
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Account Switcher Core Action
+// ═══════════════════════════════════════════════════════════════
+async function performAccountSwitch(targetEmail) {
+    const accounts = getSavedAccounts();
+    const account = accounts.find((a) => a.email.toLowerCase() === targetEmail.toLowerCase());
+    if (!account) return;
+
+    showInstagramToast(`Switching to ${account.fullName}...`);
+
+    try {
+        const baseUrl = getApiBaseUrl();
+        // Check if demo account password applies
+        const password = account.isDemo ? "password123" : (account.tempPassword || "password123");
+
+        const res = await fetchWithTimeout(`${baseUrl}/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: targetEmail, password: password })
+        }, 4000);
+
+        if (res.ok) {
+            const data = await res.json();
+            if (data.access_token) {
+                localStorage.setItem("dron_ai_token", data.access_token);
+                localStorage.setItem("dron_active_account_email", targetEmail);
+
+                // Fetch target user's profile
+                const profRes = await fetchWithTimeout(`${baseUrl}/users/profile`, {
+                    headers: { "Authorization": `Bearer ${data.access_token}` }
+                }, 3000);
+
+                if (profRes.ok) {
+                    const profData = await profRes.json();
+                    if (profData.user) {
+                        const curProfile = getStudentProfile();
+                        curProfile.fullName = profData.user.full_name || account.fullName;
+                        curProfile.branch = profData.user.academic_branch || account.branch;
+                        curProfile.cohortYear = String(profData.user.cohort_year || account.cohortYear || 2026);
+                        saveStudentProfile(curProfile);
+                    }
+                } else {
+                    const curProfile = getStudentProfile();
+                    curProfile.fullName = account.fullName;
+                    curProfile.branch = account.branch;
+                    saveStudentProfile(curProfile);
+                }
+
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
+                return;
+            }
+        }
+    } catch (e) {
+        console.warn("Backend login switch fallback:", e);
+    }
+
+    // Client-side fallback if backend call timed out
+    const curProfile = getStudentProfile();
+    curProfile.fullName = account.fullName;
+    curProfile.branch = account.branch;
+    localStorage.setItem("dron_active_account_email", targetEmail);
+    saveStudentProfile(curProfile);
+
+    setTimeout(() => {
+        window.location.reload();
+    }, 500);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Modals Injection (Add Existing Account & Create New Account)
+// ═══════════════════════════════════════════════════════════════
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.add("show");
+        const firstInput = modal.querySelector("input");
+        if (firstInput) firstInput.focus();
+    }
+}
+
+function closeAllModals() {
+    document.querySelectorAll(".ig-modal-overlay").forEach((modal) => {
+        modal.classList.remove("show");
+    });
+}
+
+function injectInstagramModals() {
+    if (document.getElementById("ig-modals-container")) return;
+
+    const container = document.createElement("div");
+    container.id = "ig-modals-container";
+    container.innerHTML = `
+        <!-- Modal 1: Add Existing Account -->
+        <div class="ig-modal-overlay" id="ig-add-account-modal">
+            <div class="ig-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-add-title">
+                <div class="ig-modal-header">
+                    <h3 id="modal-add-title"><i class="fa-solid fa-user-plus" style="color: #3B82F6;"></i> Log In to Existing Account</h3>
+                    <button type="button" class="ig-btn-close" onclick="closeAllModals()" aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="ig-modal-body">
+                    <div style="margin-bottom: 14px; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px; border-radius: 8px;">
+                        <span style="font-size: 0.72rem; font-weight: 700; color: #64748B; text-transform: uppercase;">Quick Demo Accounts:</span>
+                        <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-outline btn-small" onclick="prefillAddAccount('rohan@dron.ai','password123')" style="font-size: 0.72rem; padding: 2px 8px;">Rohan Jha</button>
+                            <button type="button" class="btn btn-outline btn-small" onclick="prefillAddAccount('priya@dron.ai','password123')" style="font-size: 0.72rem; padding: 2px 8px;">Priya Sharma</button>
+                            <button type="button" class="btn btn-outline btn-small" onclick="prefillAddAccount('alex@dron.ai','password123')" style="font-size: 0.72rem; padding: 2px 8px;">Alex Rivera</button>
+                        </div>
+                    </div>
+                    <form id="ig-add-account-form">
+                        <div id="ig-add-error" class="ig-modal-error"></div>
+                        <div class="ig-form-group">
+                            <label for="ig-add-email">Email Address</label>
+                            <input type="email" id="ig-add-email" placeholder="student@dron.ai" required>
+                        </div>
+                        <div class="ig-form-group">
+                            <label for="ig-add-password">Password</label>
+                            <input type="password" id="ig-add-password" placeholder="••••••••" required>
+                        </div>
+                        <div class="ig-modal-footer">
+                            <button type="button" class="btn btn-outline btn-small" onclick="closeAllModals()">Cancel</button>
+                            <button type="submit" id="ig-add-submit-btn" class="btn btn-primary btn-small">
+                                <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In &amp; Add
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal 2: Create New Account (Instagram Style Sign Up) -->
+        <div class="ig-modal-overlay" id="ig-create-account-modal">
+            <div class="ig-modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-create-title">
+                <div class="ig-modal-header">
+                    <h3 id="modal-create-title"><i class="fa-solid fa-circle-plus" style="color: #10B981;"></i> Create New Account</h3>
+                    <button type="button" class="ig-btn-close" onclick="closeAllModals()" aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="ig-modal-body">
+                    <form id="ig-create-account-form">
+                        <div id="ig-create-error" class="ig-modal-error"></div>
+                        <div class="ig-form-group">
+                            <label for="ig-reg-name">Full Name</label>
+                            <input type="text" id="ig-reg-name" placeholder="e.g., Ananya Gupta" required>
+                        </div>
+                        <div class="ig-form-group">
+                            <label for="ig-reg-email">Email Address</label>
+                            <input type="email" id="ig-reg-email" placeholder="ananya@university.edu" required>
+                        </div>
+                        <div class="ig-form-group">
+                            <label for="ig-reg-password">Password (min 6 characters)</label>
+                            <input type="password" id="ig-reg-password" placeholder="••••••••" minlength="6" required>
+                        </div>
+                        <div class="ig-form-group">
+                            <label for="ig-reg-branch">Academic Branch</label>
+                            <select id="ig-reg-branch">
+                                <option value="Computer Science & Engineering">Computer Science &amp; Engineering</option>
+                                <option value="Information Technology">Information Technology</option>
+                                <option value="Data Science & AI">Data Science &amp; AI</option>
+                                <option value="Electronics & Communication">Electronics &amp; Communication</option>
+                                <option value="Mechanical Engineering">Mechanical Engineering</option>
+                            </select>
+                        </div>
+                        <div class="ig-modal-footer">
+                            <button type="button" class="btn btn-outline btn-small" onclick="closeAllModals()">Cancel</button>
+                            <button type="submit" id="ig-create-submit-btn" class="btn btn-primary btn-small" style="background: #10B981; border-color: #10B981;">
+                                <i class="fa-solid fa-user-plus"></i> Create &amp; Sign In
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(container);
+
+    // Modal click outside to dismiss
+    container.querySelectorAll(".ig-modal-overlay").forEach((overlay) => {
+        overlay.addEventListener("click", (e) => {
+            if (e.target === overlay) {
+                closeAllModals();
+            }
+        });
+    });
+
+    // Handle Add Account Form Submission
+    const addForm = document.getElementById("ig-add-account-form");
+    if (addForm) {
+        addForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("ig-add-email").value.trim();
+            const password = document.getElementById("ig-add-password").value;
+            const errDiv = document.getElementById("ig-add-error");
+            const submitBtn = document.getElementById("ig-add-submit-btn");
+
+            if (!email || !password) return;
+            if (errDiv) errDiv.style.display = "none";
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Authenticating...`;
+
+            try {
+                const baseUrl = getApiBaseUrl();
+                const res = await fetchWithTimeout(`${baseUrl}/auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                }, 4000);
+
+                const data = await res.json();
+                if (!res.ok || !data.access_token) {
+                    throw new Error(data.error || "Invalid email or password.");
+                }
+
+                // Success
+                localStorage.setItem("dron_ai_token", data.access_token);
+                localStorage.setItem("dron_active_account_email", email);
+
+                // Fetch profile
+                const profRes = await fetchWithTimeout(`${baseUrl}/users/profile`, {
+                    headers: { "Authorization": `Bearer ${data.access_token}` }
+                }, 3000);
+
+                let studentName = email.split("@")[0];
+                let branch = "Engineering";
+                if (profRes.ok) {
+                    const profData = await profRes.json();
+                    if (profData.user && profData.user.full_name) {
+                        studentName = profData.user.full_name;
+                        branch = profData.user.academic_branch || branch;
+                    }
+                }
+
+                // Add to saved accounts
+                const accounts = getSavedAccounts();
+                if (!accounts.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
+                    accounts.push({
+                        id: accounts.length + 1,
+                        fullName: studentName,
+                        email: email,
+                        branch: branch,
+                        cohortYear: "2026",
+                        avatar: studentName.substring(0, 2).toUpperCase(),
+                        isDemo: false
+                    });
+                    saveAccountsList(accounts);
+                }
+
+                const curProfile = getStudentProfile();
+                curProfile.fullName = studentName;
+                curProfile.branch = branch;
+                saveStudentProfile(curProfile);
+
+                showInstagramToast(`✓ Added & switched to ${studentName}!`);
+                closeAllModals();
+                setTimeout(() => window.location.reload(), 500);
+            } catch (err) {
+                if (errDiv) {
+                    errDiv.textContent = err.message || "Failed to sign in.";
+                    errDiv.style.display = "block";
+                }
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In &amp; Add`;
+            }
+        });
+    }
+
+    // Handle Create Account Form Submission
+    const createForm = document.getElementById("ig-create-account-form");
+    if (createForm) {
+        createForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const fullName = document.getElementById("ig-reg-name").value.trim();
+            const email = document.getElementById("ig-reg-email").value.trim();
+            const password = document.getElementById("ig-reg-password").value;
+            const branch = document.getElementById("ig-reg-branch").value;
+            const errDiv = document.getElementById("ig-create-error");
+            const submitBtn = document.getElementById("ig-create-submit-btn");
+
+            if (!fullName || !email || !password) return;
+            if (errDiv) errDiv.style.display = "none";
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Creating Account...`;
+
+            try {
+                const baseUrl = getApiBaseUrl();
+                // 1. Register
+                const regRes = await fetchWithTimeout(`${baseUrl}/auth/register`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        full_name: fullName,
+                        email: email,
+                        password: password,
+                        academic_branch: branch,
+                        cohort_year: 2026
+                    })
+                }, 4000);
+
+                const regData = await regRes.json();
+                if (!regRes.ok) {
+                    throw new Error(regData.error || "Registration failed.");
+                }
+
+                // 2. Automatically Log In
+                const loginRes = await fetchWithTimeout(`${baseUrl}/auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                }, 4000);
+
+                const loginData = await loginRes.json();
+                if (!loginRes.ok || !loginData.access_token) {
+                    throw new Error("Account created! Please sign in.");
+                }
+
+                // 3. Save session
+                localStorage.setItem("dron_ai_token", loginData.access_token);
+                localStorage.setItem("dron_active_account_email", email);
+
+                // Add to saved accounts
+                const accounts = getSavedAccounts();
+                const initials = fullName
+                    .trim()
+                    .split(/\s+/)
+                    .map((n) => n[0])
+                    .join("")
+                    .substring(0, 2)
+                    .toUpperCase() || "ST";
+
+                accounts.push({
+                    id: accounts.length + 1,
+                    fullName: fullName,
+                    email: email,
+                    branch: branch,
+                    cohortYear: "2026",
+                    avatar: initials,
+                    isDemo: false
+                });
+                saveAccountsList(accounts);
+
+                const curProfile = getStudentProfile();
+                curProfile.fullName = fullName;
+                curProfile.branch = branch;
+                saveStudentProfile(curProfile);
+
+                showInstagramToast(`✓ Welcome to Dron AI, ${fullName}!`);
+                closeAllModals();
+                setTimeout(() => window.location.reload(), 500);
+            } catch (err) {
+                if (errDiv) {
+                    errDiv.textContent = err.message || "Failed to create account.";
+                    errDiv.style.display = "block";
+                }
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fa-solid fa-user-plus"></i> Create &amp; Sign In`;
+            }
+        });
+    }
+}
+
+// Global modal pre-fill helper
+window.prefillAddAccount = function(email, password) {
+    const emailInput = document.getElementById("ig-add-email");
+    const pwdInput = document.getElementById("ig-add-password");
+    if (emailInput) emailInput.value = email;
+    if (pwdInput) pwdInput.value = password;
+};
+window.closeAllModals = closeAllModals;
+
 
 // ═══════════════════════════════════════════════════════════════
 // Page 1: Unified Data Input Page Handlers (input.html)
