@@ -78,3 +78,14 @@ class IntegrationStatusResponse(BaseModel):
     github_status: str
     leetcode_status: str
     last_synced_at: datetime | None
+
+
+class MetricsAsyncTaskResponse(BaseModel):
+    """Background Celery/in-process telemetry task status payload."""
+
+    success: bool = True
+    task_id: str
+    status: str
+    mode: str = "celery"
+    result: dict[str, Any] | None = None
+    error: str | None = None
