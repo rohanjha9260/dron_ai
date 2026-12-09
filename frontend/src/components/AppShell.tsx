@@ -152,7 +152,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 max-w-6xl w-full mx-auto bg-white">
+      <main className="flex-1 min-w-0 px-[5%] py-4 sm:py-6 md:py-8 w-full bg-white">
         <header className="mb-5 sm:mb-6">
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
             {title}

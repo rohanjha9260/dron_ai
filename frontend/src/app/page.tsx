@@ -48,7 +48,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50/70 via-white to-white text-slate-900">
-      <header className="border-b border-emerald-100 bg-white/90 backdrop-blur px-4 sm:px-6 py-4 max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <header className="w-full border-b border-emerald-100 bg-white/90 backdrop-blur px-[5%] py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="h-8 w-8 rounded-lg bg-emerald-100 border border-emerald-300 flex items-center justify-center font-bold text-emerald-700">
             D
@@ -71,7 +71,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
+      <main className="w-full px-[5%] py-10 sm:py-16">
         <div className="max-w-3xl">
           <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700 mb-3">
             Student Career & Placement Intelligence
