@@ -124,6 +124,10 @@
         document.getElementById("admin-sidebar-avatar").textContent = getInitials(adminUser.full_name);
     }
 
+    window.addEventListener("dron:admin-unauthorized", () => {
+        showAuthGate("Session expired. Please sign in again.");
+    });
+
     async function verifyAdminSession() {
         const token = typeof getToken === "function" ? getToken() : localStorage.getItem("dron_ai_token");
         if (!token) {

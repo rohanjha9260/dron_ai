@@ -416,35 +416,7 @@ function hydrateCommonUI(profile) {
 // ═══════════════════════════════════════════════════════════════
 // Instagram-Style Profile, Settings & Multi-Account Controller
 // ═══════════════════════════════════════════════════════════════
-const DEFAULT_SAVED_ACCOUNTS = [
-    {
-        id: 1,
-        fullName: "Rohan Jha",
-        email: "rohan@dron.ai",
-        branch: "Computer Science & Engineering",
-        cohortYear: "2026",
-        avatar: "RJ",
-        isDemo: true
-    },
-    {
-        id: 2,
-        fullName: "Priya Sharma",
-        email: "priya@dron.ai",
-        branch: "Information Technology",
-        cohortYear: "2026",
-        avatar: "PS",
-        isDemo: true
-    },
-    {
-        id: 3,
-        fullName: "Alex Rivera",
-        email: "alex@dron.ai",
-        branch: "Data Science & AI",
-        cohortYear: "2026",
-        avatar: "AR",
-        isDemo: true
-    }
-];
+const DEFAULT_SAVED_ACCOUNTS = [];
 
 function getSavedAccounts() {
     try {
@@ -880,12 +852,18 @@ async function performAccountSwitch(targetEmail) {
     const account = accounts.find((a) => a.email.toLowerCase() === targetEmail.toLowerCase());
     if (!account) return;
 
+    if (!account.tempPassword) {
+        openModal("ig-add-account-modal");
+        const emailInput = document.getElementById("ig-add-email");
+        if (emailInput) emailInput.value = targetEmail;
+        return;
+    }
+
     showInstagramToast(`Switching to ${account.fullName}...`);
 
     try {
         const baseUrl = getApiBaseUrl();
-        // Check if demo account password applies
-        const password = account.isDemo ? "password123" : (account.tempPassword || "password123");
+        const password = account.tempPassword;
 
         const res = await fetchWithTimeout(`${baseUrl}/auth/login`, {
             method: "POST",
@@ -974,14 +952,6 @@ function injectInstagramModals() {
                     <button type="button" class="ig-btn-close" onclick="closeAllModals()" aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="ig-modal-body">
-                    <div style="margin-bottom: 14px; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px; border-radius: 8px;">
-                        <span style="font-size: 0.72rem; font-weight: 700; color: #64748B; text-transform: uppercase;">Quick Demo Accounts:</span>
-                        <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
-                            <button type="button" class="btn btn-outline btn-small" onclick="prefillAddAccount('rohan@dron.ai','password123')" style="font-size: 0.72rem; padding: 2px 8px;">Rohan Jha</button>
-                            <button type="button" class="btn btn-outline btn-small" onclick="prefillAddAccount('priya@dron.ai','password123')" style="font-size: 0.72rem; padding: 2px 8px;">Priya Sharma</button>
-                            <button type="button" class="btn btn-outline btn-small" onclick="prefillAddAccount('alex@dron.ai','password123')" style="font-size: 0.72rem; padding: 2px 8px;">Alex Rivera</button>
-                        </div>
-                    </div>
                     <form id="ig-add-account-form">
                         <div id="ig-add-error" class="ig-modal-error"></div>
                         <div class="ig-form-group">

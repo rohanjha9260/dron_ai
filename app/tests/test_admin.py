@@ -23,7 +23,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from app import create_app
 from app.extensions import db
 from app.models import User
-from app.services.auth_service import create_admin_user
+from app.services.auth_service import create_admin_user, ensure_default_admin
+
+_PLACEMENT_MODEL_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "ml_engine",
+    "saved_models",
+    "xgboost_placement.pkl",
+)
 
 
 @pytest.fixture
@@ -447,3 +454,86 @@ class TestAdminUserAndAcademicCRUD:
         assert del_resp.status_code == 200
         get_deleted = client.get(f"/api/admin/students/{priya_id}", headers=headers)
         assert get_deleted.status_code == 404
+
+
+def test_pr77_review_hardening_validations(app_instance, client, admin_creds, monkeypatch):
+    """Verify PR #77 hardening: no default admin seed, strict bool/float/settings checks, 403 deactivation."""
+    monkeypatch.delenv("ADMIN_EMAIL", raising=False)
+    monkeypatch.delenv("ADMIN_PASSWORD", raising=False)
+    with app_instance.app_context():
+        # Remove seeded test admin temporarily to verify ensure_default_admin refuses to seed
+        User.query.filter_by(role="admin").delete()
+        db.session.commit()
+        ensure_default_admin()
+        assert User.query.filter_by(role="admin").count() == 0
+
+        # Re-create admin for endpoint validation checks
+        create_admin_user({
+            "full_name": "Test Admin",
+            "email": admin_creds["email"],
+            "password": admin_creds["password"],
+        })
+
+    login_resp = client.post(
+        "/api/admin/auth/login",
+        data=json.dumps({"email": admin_creds["email"], "password": admin_creds["password"]}),
+        content_type="application/json",
+    )
+    assert login_resp.status_code == 200
+    headers = {"Authorization": f"Bearer {login_resp.get_json()['access_token']}"}
+
+    # Create student
+    stud_resp = client.post(
+        "/api/admin/students",
+        headers=headers,
+        data=json.dumps({
+            "full_name": "Validation Student",
+            "email": "validate@dron.ai",
+            "password": "StrongPassword123!",
+        }),
+        content_type="application/json",
+    )
+    assert stud_resp.status_code == 201
+    stud_id = stud_resp.get_json()["student"]["user"]["student_id"]
+
+    # Non-boolean is_active rejected with 400
+    bad_active = client.put(
+        f"/api/admin/students/{stud_id}",
+        headers=headers,
+        data=json.dumps({"is_active": "false"}),
+        content_type="application/json",
+    )
+    assert bad_active.status_code == 400
+
+    # Deactivate student with proper boolean -> login returns 403
+    deact = client.put(
+        f"/api/admin/students/{stud_id}",
+        headers=headers,
+        data=json.dumps({"is_active": False}),
+        content_type="application/json",
+    )
+    assert deact.status_code == 200
+    deact_login = client.post(
+        "/api/auth/login",
+        data=json.dumps({"email": "validate@dron.ai", "password": "StrongPassword123!"}),
+        content_type="application/json",
+    )
+    assert deact_login.status_code == 403
+
+    # Non-numeric placement_probability returns 400 instead of 500
+    bad_prob = client.post(
+        f"/api/admin/students/{stud_id}/predictions",
+        headers=headers,
+        data=json.dumps({"placement_probability": "abc"}),
+        content_type="application/json",
+    )
+    assert bad_prob.status_code == 400
+
+    # Unknown setting key rejected with 400
+    bad_setting = client.put(
+        "/api/admin/settings",
+        headers=headers,
+        data=json.dumps({"settings": {"unknown_key": "123"}}),
+        content_type="application/json",
+    )
+    assert bad_setting.status_code == 400

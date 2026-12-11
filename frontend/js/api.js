@@ -75,8 +75,16 @@ async function apiRequest(endpoint, options = {}) {
         }
 
         if (!response.ok) {
+            if (response.status === 401 && endpoint.startsWith("/admin/") && endpoint !== "/admin/auth/login") {
+                clearToken();
+                if (typeof window !== "undefined") {
+                    window.dispatchEvent(new CustomEvent("dron:admin-unauthorized"));
+                }
+            }
             const errorMessage = data.error || data.msg || data.message || `Request failed with status ${response.status}`;
-            throw new Error(errorMessage);
+            const err = new Error(errorMessage);
+            err.status = response.status;
+            throw err;
         }
 
         return data;

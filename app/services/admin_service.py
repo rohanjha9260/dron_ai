@@ -349,19 +349,30 @@ def list_students(filters: Dict[str, Any]) -> Dict[str, Any]:
         filtered.append(item)
 
     sort_by = filters.get("sort_by") or "created_at"
+    allowed_sort_fields = {
+        "student_id",
+        "full_name",
+        "email",
+        "cohort_year",
+        "academic_branch",
+        "latest_cgpa",
+        "placement_probability",
+        "created_at",
+    }
+    if sort_by not in allowed_sort_fields:
+        sort_by = "created_at"
     sort_order = (filters.get("sort_order") or "desc").lower()
     reverse = sort_order != "asc"
 
     def sort_key(row):
         val = row.get(sort_by)
         if val is None:
-            return (1, "") if not reverse else (0, "")
-        return (0, val.lower() if isinstance(val, str) else val)
+            return (1, 0.0, "") if not reverse else (0, 0.0, "")
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            return (0, float(val), "")
+        return (0, 0.0, str(val).lower())
 
-    try:
-        filtered.sort(key=sort_key, reverse=reverse)
-    except TypeError:
-        filtered.sort(key=lambda r: r.get("student_id", 0), reverse=reverse)
+    filtered.sort(key=sort_key, reverse=reverse)
 
     try:
         page = max(1, int(filters.get("page", 1)))
@@ -466,7 +477,9 @@ def update_student_info(student_id: int, data: Dict[str, Any]) -> Dict[str, Any]
         user.academic_branch = str(branch).strip() if branch else None
 
     if "is_active" in data and data["is_active"] is not None:
-        user.is_active = bool(data["is_active"])
+        if not isinstance(data["is_active"], bool):
+            raise ValueError("is_active must be a boolean")
+        user.is_active = data["is_active"]
 
     db.session.commit()
     return get_student_detail(student_id)
@@ -777,7 +790,12 @@ def create_manual_prediction(student_id: int, data: Dict[str, Any]) -> Dict[str,
 
     prob = data.get("placement_probability")
     if prob is not None:
-        prob = float(prob)
+        if isinstance(prob, bool):
+            raise ValueError("placement_probability must be a valid number")
+        try:
+            prob = float(prob)
+        except (TypeError, ValueError):
+            raise ValueError("placement_probability must be a valid number")
         if prob > 1.0:
             prob = prob / 100.0
         prob = max(0.0, min(1.0, prob))
@@ -992,11 +1010,11 @@ def update_admin_settings(data: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("Settings object is required")
 
     for key, val in settings_payload.items():
-        if key not in DEFAULT_PLATFORM_SETTINGS and not isinstance(val, (str, int, float, bool)):
-            continue
+        if key not in DEFAULT_PLATFORM_SETTINGS:
+            raise ValueError(f"Unsupported setting key: {key}")
+        if not isinstance(val, (str, int, float, bool)):
+            raise ValueError(f"Invalid value type for setting '{key}'")
         clean_key = str(key).strip()[:100]
-        if not clean_key:
-            continue
         clean_val = str(val).strip()
         row = db.session.get(PlatformSetting, clean_key)
         if row:

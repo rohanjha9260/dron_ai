@@ -46,6 +46,8 @@ def register():
         reason = str(exc)
         if reason == "email_taken":
             return jsonify({"error": "Email already registered"}), 409
+        if reason.startswith("password_too_short:"):
+            return jsonify({"error": f"Password must be at least {auth_service.MIN_PASSWORD_LENGTH} characters"}), 400
         # missing_fields or any other validation error
         return jsonify({"error": "Missing required fields: email, password, full_name"}), 400
 

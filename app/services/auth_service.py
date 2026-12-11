@@ -8,8 +8,12 @@ Handles:
     - Login validation and default admin provisioning
 """
 
+import logging
 import os
 from datetime import datetime, timezone
+
+logger = logging.getLogger(__name__)
+MIN_PASSWORD_LENGTH = 8
 import bcrypt
 from flask_jwt_extended import create_access_token
 
@@ -17,6 +21,12 @@ from app.extensions import db
 from app.models.user import User
 from app.models.platform_link import PlatformLink
 from app.models.skill_vector import SkillVector
+
+
+def validate_password_strength(password: str) -> None:
+    """Enforce minimum password length consistently across student and admin accounts."""
+    if not isinstance(password, str) or len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"password_too_short:{MIN_PASSWORD_LENGTH}")
 
 
 def hash_password(password: str) -> str:
@@ -49,6 +59,7 @@ def register_student(data: dict) -> dict:
     if email == "guest@dron.ai":
         raise ValueError("email_taken")
     password = data["password"]
+    validate_password_strength(password)
     full_name = data["full_name"].strip()
 
     if User.query.filter_by(email=email).first():
@@ -124,6 +135,8 @@ def create_admin_user(data: dict) -> dict:
     if missing:
         raise ValueError("missing_fields")
 
+    validate_password_strength(data["password"])
+
     email = data["email"].strip().lower()
     if User.query.filter_by(email=email).first():
         raise ValueError("email_taken")
@@ -155,20 +168,17 @@ def ensure_default_admin() -> None:
     if existing_admin:
         return
 
-    env = os.getenv("FLASK_ENV", "development").strip().lower()
     admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
     admin_password = os.getenv("ADMIN_PASSWORD", "")
 
     if not admin_email or not admin_password:
-        if env != "development":
-            logger.warning(
-                "No admin account exists and ADMIN_EMAIL/ADMIN_PASSWORD are not set. "
-                "Skipping default admin creation in '%s' environment.",
-                env,
-            )
-            return
-        admin_email = admin_email or "admin@dron.ai"
-        admin_password = admin_password or "Admin@123"
+        logger.warning(
+            "No admin account exists and ADMIN_EMAIL/ADMIN_PASSWORD are not set. "
+            "Skipping automatic admin provisioning."
+        )
+        return
+
+    validate_password_strength(admin_password)
 
     admin_name = os.getenv("ADMIN_NAME", "System Administrator").strip()
 

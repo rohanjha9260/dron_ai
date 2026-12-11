@@ -70,8 +70,10 @@ def update_admin_password():
     new_pw = data.get("new_password")
     if not current_pw or not new_pw:
         return jsonify({"error": "current_password and new_password are required"}), 400
-    if len(new_pw) < 8:
-        return jsonify({"error": "New password must be at least 8 characters"}), 400
+    try:
+        auth_service.validate_password_strength(new_pw)
+    except ValueError:
+        return jsonify({"error": f"New password must be at least {auth_service.MIN_PASSWORD_LENGTH} characters"}), 400
 
     user = db.session.get(User, admin_id)
     if not user or not auth_service.verify_password(current_pw, user.password_hash):
@@ -330,9 +332,12 @@ def run_student_prediction(student_id: int):
         if msg == "Student not found":
             return jsonify({"error": msg}), 404
         return jsonify({"error": msg}), 400
-    except RuntimeError as exc:
+    except (RuntimeError, FileNotFoundError) as exc:
         logger.error("ML engine unavailable: %s", exc)
         return jsonify({"error": "ML models are not available"}), 503
+    except Exception as exc:
+        logger.error("Prediction assessment failed: %s", exc)
+        return jsonify({"error": "Failed to generate assessment"}), 500
 
     return jsonify({"message": "Assessment generated and saved", "prediction": prediction}), 201
 
@@ -400,15 +405,14 @@ def create_admin():
     if not isinstance(data, dict):
         return jsonify({"error": "Request body must be a JSON object"}), 400
 
-    if data.get("password") and len(data["password"]) < 8:
-        return jsonify({"error": "Password must be at least 8 characters"}), 400
-
     try:
         admin_user = auth_service.create_admin_user(data)
     except ValueError as exc:
         msg = str(exc)
         if msg == "email_taken":
             return jsonify({"error": "Email already registered"}), 409
+        if msg.startswith("password_too_short:"):
+            return jsonify({"error": f"Password must be at least {auth_service.MIN_PASSWORD_LENGTH} characters"}), 400
         return jsonify({"error": "full_name, email, and password are required"}), 400
 
     return jsonify({"message": "Administrator created successfully", "admin": admin_user}), 201
