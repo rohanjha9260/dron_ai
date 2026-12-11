@@ -3,14 +3,18 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Virtual Environment
 venv/
 env/
 .venv/
 
-# Environment Variables
+# Environment Variables & Local Tool Config
 .env
+opencode.json
 
 # IDE
 .vscode/
@@ -33,6 +37,7 @@ ml_engine/saved_models/*.joblib
 
 # Database
 *.db
+instance/
 
 # Logs
 *.log
