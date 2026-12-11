@@ -129,6 +129,18 @@
     });
 
     async function verifyAdminSession() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("reauth") === "1") {
+            if (typeof clearToken === "function") {
+                clearToken();
+            } else {
+                localStorage.removeItem("dron_ai_token");
+            }
+            localStorage.removeItem("dron_user_role");
+            window.history.replaceState({}, document.title, window.location.pathname);
+            showAuthGate("Please enter your administrator credentials to continue.");
+            return false;
+        }
         const token = typeof getToken === "function" ? getToken() : localStorage.getItem("dron_ai_token");
         if (!token) {
             showAuthGate();
