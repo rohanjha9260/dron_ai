@@ -168,6 +168,10 @@ class TestAdminAuthorization:
 class TestAdminUserAndAcademicCRUD:
     """Verify real DB CRUD for students, academics, skills, certifications, and predictions."""
 
+    @pytest.mark.skipif(
+        not os.path.exists(_PLACEMENT_MODEL_PATH),
+        reason="Trained placement model artifact not present",
+    )
     def test_full_student_academic_skills_prediction_analytics_flow(self, client, admin_creds, student_creds):
         admin_token = _login_admin(client, admin_creds)
         headers = {"Authorization": f"Bearer {admin_token}"}
