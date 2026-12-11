@@ -13,6 +13,7 @@ from app.models.platform_link import PlatformLink
 from app.models.skill_vector import SkillVector
 from app.models.prediction import MLPrediction
 from app.models.platform_setting import PlatformSetting
+from app.models.student_intelligence import StudentIntelligenceProfile
 
 __all__ = [
     "User",
@@ -21,6 +22,7 @@ __all__ = [
     "SkillVector",
     "MLPrediction",
     "PlatformSetting",
+    "StudentIntelligenceProfile",
     "ensure_schema_columns",
 ]
 

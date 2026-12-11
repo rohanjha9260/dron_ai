@@ -340,16 +340,15 @@ function initLoginForm() {
     const rememberCheckbox = document.getElementById("login-remember");
     const forgotLink = document.getElementById("forgot-password-link");
 
-    // Restore saved email if previously remembered
+    // Do not restore or cache login details in browser storage
     try {
-        const savedEmail = localStorage.getItem("dron_remembered_email");
-        if (savedEmail && emailInput) {
-            emailInput.value = savedEmail;
-            if (rememberCheckbox) rememberCheckbox.checked = true;
-        }
+        localStorage.removeItem("dron_remembered_email");
     } catch (e) {
         console.warn("Storage access not available:", e);
     }
+    if (emailInput) emailInput.value = "";
+    if (passwordInput) passwordInput.value = "";
+    if (rememberCheckbox) rememberCheckbox.checked = false;
 
     // Auto-clear error when user types
     [emailInput, passwordInput].forEach((input) => {
@@ -392,13 +391,9 @@ function initLoginForm() {
 
         if (errorDiv) errorDiv.style.display = "none";
 
-        // Remember me storage
+        // Never persist login email in browser storage
         try {
-            if (rememberCheckbox && rememberCheckbox.checked) {
-                localStorage.setItem("dron_remembered_email", email);
-            } else {
-                localStorage.removeItem("dron_remembered_email");
-            }
+            localStorage.removeItem("dron_remembered_email");
         } catch (e) {
             console.warn("Storage write error:", e);
         }

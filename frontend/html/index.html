@@ -892,7 +892,7 @@
                 </button>
 
                 <!-- Action Button -->
-                <a href="dashboard.html" class="btn-dashboard-pill">
+                <a href="login.html?redirect=dashboard.html" class="btn-dashboard-pill" id="landing-get-started-btn">
                     <span>Go to Dashboard</span>
                     <i class="fa-solid fa-arrow-right"></i>
                 </a>
@@ -923,7 +923,7 @@
                     </h1>
 
                     <p class="hero-desc">
-                        Dron AI analyzes your academic performance, skills and interests to provide personalized career insights, placement predictions and actionable roadmaps.
+                        AI-driven placement readiness, career matching, and personalized learning roadmaps.
                     </p>
 
                     <div class="hero-actions">
@@ -1042,7 +1042,7 @@
                             <i class="fa-solid fa-graduation-cap"></i>
                         </div>
                         <h3 class="feature-title">Academic Prediction</h3>
-                        <p class="feature-desc">Forecast your next semester CGPA and understand academic trends.</p>
+                        <p class="feature-desc">Forecast next-semester CGPA trends.</p>
                     </div>
                     <div class="feature-bottom">
                         <div class="feature-arrow">
@@ -1058,7 +1058,7 @@
                             <i class="fa-solid fa-bullseye"></i>
                         </div>
                         <h3 class="feature-title">Career Recommendations</h3>
-                        <p class="feature-desc">Get personalized career paths based on your skills, interests and performance.</p>
+                        <p class="feature-desc">Match your skills to top career paths.</p>
                     </div>
                     <div class="feature-bottom">
                         <div class="feature-arrow">
@@ -1074,7 +1074,7 @@
                             <i class="fa-solid fa-chart-simple"></i>
                         </div>
                         <h3 class="feature-title">Placement Readiness</h3>
-                        <p class="feature-desc">Know your placement probability and the key factors that affect it.</p>
+                        <p class="feature-desc">Predict placement odds &amp; key drivers.</p>
                     </div>
                     <div class="feature-bottom">
                         <div class="feature-arrow">
@@ -1090,7 +1090,7 @@
                             <i class="fa-solid fa-map"></i>
                         </div>
                         <h3 class="feature-title">Personalized Roadmap</h3>
-                        <p class="feature-desc">Identify your skill gaps and follow a step-by-step learning roadmap.</p>
+                        <p class="feature-desc">Close skill gaps step by step.</p>
                     </div>
                     <div class="feature-bottom">
                         <div class="feature-arrow">
@@ -1106,7 +1106,7 @@
                             <i class="fa-solid fa-microphone"></i>
                         </div>
                         <h3 class="feature-title">Interview Guide</h3>
-                        <p class="feature-desc">Practice with AI mock interviews and improve your communication skills.</p>
+                        <p class="feature-desc">Practice with AI mock interviews.</p>
                     </div>
                     <div class="feature-bottom">
                         <div class="feature-arrow">
@@ -1132,7 +1132,7 @@
                     <h2 class="about-title">Why Dron AI?</h2>
 
                     <p class="about-desc">
-                        Many students face confusion about their career path, lack personalized guidance and are unaware of the skills required for their dream roles. Dron AI bridges this gap by using data-driven insights to help you make informed decisions and prepare effectively for the future.
+                        Dron AI unifies your academics, coding activity, and skills into data-driven placement guidance and clear next steps.
                     </p>
 
                     <div class="about-benefits-row">
@@ -1192,19 +1192,17 @@
     <script>
         // Synchronize landing page navigation and protected deep-link navigation
         document.addEventListener("DOMContentLoaded", () => {
-            const token = localStorage.getItem("dron_ai_token");
+            try {
+                ["dron_ai_token", "dron_student_id", "dron_user_role", "dron_is_guest", "dron_remembered_email"].forEach((k) => {
+                    localStorage.removeItem(k);
+                });
+            } catch (_) {}
             const getStartedBtn = document.getElementById("landing-get-started-btn");
             const featureCards = document.querySelectorAll(".features-grid .feature-card");
 
             // Top-right CTA: always route to login portal
             if (getStartedBtn) {
                 getStartedBtn.href = "login.html?redirect=dashboard.html";
-                const span = getStartedBtn.querySelector("span");
-                if (span) span.textContent = "Get Started";
-                getStartedBtn.addEventListener("click", function(e) {
-                    e.preventDefault();
-                    window.location.href = "login.html?redirect=dashboard.html";
-                });
             }
 
             // Feature cards: always route through login portal before entering target view

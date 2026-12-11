@@ -180,7 +180,9 @@ h3 {
     color: var(--text-primary);
 }
 
-h4, h5, h6 {
+h4,
+h5,
+h6 {
     font-weight: 650;
     color: var(--text-primary);
 }
@@ -498,10 +500,16 @@ b {
 }
 
 .sidebar-footer {
+    display: none !important;
     padding: 0.95rem 1rem;
     border-top: 1px solid var(--border-subtle, #E5E7EB);
     background: #FFFFFF;
     flex-shrink: 0;
+}
+
+/* Settings is accessed from the top-right Account & Settings profile menu */
+a.nav-item[href="settings.html"] {
+    display: none !important;
 }
 
 .user-mini-card {
@@ -2028,13 +2036,33 @@ b {
 }
 
 @keyframes statusDotPulse {
-    0%, 100% { transform: scale(1); opacity: 0.9; }
-    50% { transform: scale(1.3); opacity: 0.5; }
+
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.9;
+    }
+
+    50% {
+        transform: scale(1.3);
+        opacity: 0.5;
+    }
 }
 
 @keyframes statusDotPulseRed {
-    0%, 100% { transform: scale(1); opacity: 0.95; box-shadow: 0 0 8px rgba(239, 68, 68, 0.7); }
-    50% { transform: scale(1.35); opacity: 0.45; box-shadow: 0 0 14px rgba(239, 68, 68, 0.9); }
+
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.95;
+        box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+    }
+
+    50% {
+        transform: scale(1.35);
+        opacity: 0.45;
+        box-shadow: 0 0 14px rgba(239, 68, 68, 0.9);
+    }
 }
 
 .btn-gold-outline {
@@ -2715,6 +2743,7 @@ b {
         opacity: 0;
         transform: translateY(24px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -4669,6 +4698,7 @@ b {
         opacity: 0;
         transform: translateY(6px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -5280,9 +5310,12 @@ b {
 }
 
 @keyframes auditPulse {
-    0%, 100% {
+
+    0%,
+    100% {
         box-shadow: 0 4px 14px -2px rgba(22, 163, 74, 0.4);
     }
+
     50% {
         box-shadow: 0 6px 20px rgba(22, 163, 74, 0.6);
     }
@@ -5319,6 +5352,7 @@ b {
 }
 
 @media (max-width: 768px) {
+
     .projects-grid,
     .gap-metrics-grid {
         grid-template-columns: 1fr;
@@ -6313,13 +6347,25 @@ b {
 }
 
 @keyframes igFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes igModalPop {
-    from { opacity: 0; transform: scale(0.95) translateY(8px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
 }
 
 /* ── Global Toast Notifications ── */
@@ -6355,5 +6401,3 @@ b {
     align-items: center;
     font-size: 1.1rem;
 }
-
-

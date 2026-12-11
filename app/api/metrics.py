@@ -13,6 +13,8 @@ import requests
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
+from app.integrations.codeforces_fetcher import fetch_codeforces_profile
+from app.integrations.clist_fetcher import fetch_clist_account
 from app.services import metrics_service
 
 logger = logging.getLogger(__name__)
@@ -107,3 +109,48 @@ def get_telemetry():
     except Exception:
         logger.exception("Unexpected error fetching telemetry for student %s", student_id)
         return jsonify({"error": "Internal server error"}), 500
+
+
+@metrics_bp.route("/sync-platforms", methods=["POST"])
+@jwt_required()
+def sync_multi_platforms():
+    """
+    Unified multi-platform telemetry sync:
+      - GitHub -> official GitHub REST API
+      - LeetCode -> public LeetCode GraphQL API
+      - Codeforces -> official Codeforces public REST API
+      - CodeChef / GeeksforGeeks / AtCoder / HackerRank / Kaggle -> CLIST.by unified API
+    """
+    student_id = int(get_jwt_identity())
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+
+    response_payload = {"platforms": {}}
+
+    github_handle = (data.get("github_handle") or "").strip()
+    leetcode_username = (data.get("leetcode_username") or "").strip()
+    if github_handle or leetcode_username:
+        try:
+            core = metrics_service.fetch_and_update_metrics(
+                student_id=student_id,
+                github_handle=github_handle or None,
+                leetcode_username=leetcode_username or None,
+            )
+            if "github" in core:
+                response_payload["platforms"]["github"] = core["github"]
+            if "leetcode" in core:
+                response_payload["platforms"]["leetcode"] = core["leetcode"]
+        except Exception as exc:
+            logger.warning("Core GitHub/LeetCode sync warning for student %s: %s", student_id, exc)
+
+    codeforces_handle = (data.get("codeforces_handle") or "").strip()
+    if codeforces_handle:
+        response_payload["platforms"]["codeforces"] = fetch_codeforces_profile(codeforces_handle)
+
+    for clist_key in ("codechef", "geeksforgeeks", "atcoder", "hackerrank", "kaggle"):
+        raw = (data.get(f"{clist_key}_handle") or data.get(clist_key) or "").strip()
+        if raw:
+            response_payload["platforms"][clist_key] = fetch_clist_account(clist_key, raw)
+
+    return jsonify(response_payload), 200

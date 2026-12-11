@@ -87,6 +87,14 @@ class User(db.Model):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    intelligence_profile = db.relationship(
+        "StudentIntelligenceProfile",
+        backref="student",
+        uselist=False,
+        lazy=True,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
     # ── Serialization ──────────────────────────────────────────────────────────
     def to_dict(self):

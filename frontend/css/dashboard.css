@@ -179,9 +179,9 @@
 
 /* Sidebar Footer */
 .sidebar-footer {
+    display: none !important;
     padding: var(--space-md) var(--space-lg);
     border-top: 1px solid var(--color-border);
-    display: flex;
     flex-direction: column;
     gap: var(--space-sm);
 }

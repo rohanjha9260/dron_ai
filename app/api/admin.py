@@ -5,9 +5,12 @@ Protected administrative REST API endpoints for the Dron-AI Admin Dashboard.
 Every endpoint (except /auth/login) enforces @admin_required authorization.
 """
 
+import hmac
 import logging
+import os
 import requests
-from flask import Blueprint, jsonify, request
+from dotenv import dotenv_values
+from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import get_jwt_identity
 
 from app.extensions import db
@@ -33,6 +36,38 @@ def admin_login():
     password = data.get("password")
     if not email or not password:
         return jsonify({"error": "email and password are required"}), 400
+
+    if not current_app.config.get("TESTING"):
+        env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".env")
+        if os.path.isfile(env_path):
+            env_vars = dotenv_values(env_path)
+            env_email = (env_vars.get("ADMIN_EMAIL") or "").strip().lower()
+            env_password = env_vars.get("ADMIN_PASSWORD") or ""
+        else:
+            env_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+            env_password = os.getenv("ADMIN_PASSWORD", "")
+
+        if not env_email or not env_password:
+            return jsonify({"error": "Access denied: admin credentials are not configured in .env"}), 403
+
+        if email.strip().lower() != env_email or not hmac.compare_digest(password, env_password):
+            return jsonify({"error": "Access denied: invalid admin credentials"}), 403
+
+        admin_user = User.query.filter_by(email=env_email).first()
+        if not admin_user:
+            admin_user = User(
+                full_name=os.getenv("ADMIN_NAME", "System Administrator").strip(),
+                email=env_email,
+                password_hash=auth_service.hash_password(env_password),
+                role="admin",
+                is_active=True,
+                academic_branch="Administration",
+            )
+            db.session.add(admin_user)
+            db.session.commit()
+        elif admin_user.role == "admin" and not auth_service.verify_password(env_password, admin_user.password_hash):
+            admin_user.password_hash = auth_service.hash_password(env_password)
+            db.session.commit()
 
     try:
         result = auth_service.authenticate_student(email, password, require_admin=True)

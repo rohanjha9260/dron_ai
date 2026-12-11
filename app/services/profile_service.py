@@ -368,3 +368,190 @@ def update_student_profile(student_id: int, data: Dict[str, Any]) -> Dict[str, A
 # Backwards compatibility aliases
 get_full_profile = get_student_profile
 update_profile = update_student_profile
+
+
+VALID_ASSESSMENT_STATUSES = {"Not Started", "In Progress", "Completed", "Skipped"}
+
+
+def calculate_profile_completion(student_id: int) -> dict:
+    """
+    Compute section-wise and overall profile completion percentage.
+    Never penalizes students for skipping optional assessments.
+    Distinct from ML prediction confidence.
+    """
+    base = get_student_profile(student_id)
+    if not base:
+        raise ValueError("Profile not found")
+
+    from datetime import datetime, timezone
+    from app.models.student_intelligence import StudentIntelligenceProfile
+    intel = StudentIntelligenceProfile.query.filter_by(student_id=student_id).first()
+    intel_dict = intel.to_dict() if intel else {}
+
+    user = base.get("user") or {}
+    academics = base.get("academics") or []
+    skills = base.get("skills") or {}
+    links = base.get("links") or {}
+
+    sections = {
+        "academics": bool(user.get("full_name") and academics),
+        "technical_stack": bool(intel_dict.get("tech_stack") or skills.get("technical_skills")),
+        "soft_skills": bool(intel_dict.get("soft_skills")),
+        "projects_experience": bool(intel_dict.get("projects") or skills.get("project_count", 0) > 0),
+        "telemetry": bool(links.get("github_username") or links.get("leetcode_username")),
+        "learning_habits": bool(intel_dict.get("learning_habits")),
+        "career_preferences": bool((intel_dict.get("career_preferences") or {}).get("domains")),
+    }
+    weights = {
+        "academics": 25,
+        "technical_stack": 20,
+        "soft_skills": 10,
+        "projects_experience": 15,
+        "telemetry": 15,
+        "learning_habits": 5,
+        "career_preferences": 10,
+    }
+    total = sum(weights[k] for k, done in sections.items() if done)
+    return {"completion_pct": total, "sections": sections}
+
+
+def get_intelligence_profile(student_id: int) -> dict:
+    """Return full base profile merged with extended StudentIntelligenceProfile."""
+    base = get_student_profile(student_id)
+    if not base:
+        raise ValueError("Profile not found")
+
+    from datetime import datetime, timezone
+    from app.models.student_intelligence import StudentIntelligenceProfile
+    intel = StudentIntelligenceProfile.query.filter_by(student_id=student_id).first()
+    completion = calculate_profile_completion(student_id)
+    return {
+        **base,
+        "intelligence": intel.to_dict() if intel else None,
+        "completion": completion,
+    }
+
+
+def upsert_intelligence_profile(student_id: int, data: dict) -> dict:
+    """Validate and persist multi-section StudentIntelligenceProfile data."""
+    user = db.session.get(User, student_id)
+    if not user:
+        raise ValueError("Profile not found")
+
+    from datetime import datetime, timezone
+    from app.models.student_intelligence import StudentIntelligenceProfile
+    intel = StudentIntelligenceProfile.query.filter_by(student_id=student_id).first()
+    if not intel:
+        intel = StudentIntelligenceProfile(student_id=student_id)
+        db.session.add(intel)
+
+    if "diploma_pct" in data:
+        if data["diploma_pct"] is None or data["diploma_pct"] == "":
+            intel.diploma_pct = None
+        else:
+            val = float(data["diploma_pct"])
+            if val < 0.0 or val > 100.0:
+                raise ValueError("diploma_pct must be between 0.0 and 100.0")
+            intel.diploma_pct = val
+
+    if "historical_backlogs" in data and data["historical_backlogs"] is not None:
+        hb = int(data["historical_backlogs"])
+        if hb < 0:
+            raise ValueError("historical_backlogs cannot be negative")
+        intel.historical_backlogs = hb
+
+    json_list_fields = {
+        "semester_records": "semester_records_json",
+        "coding_platforms": "coding_platforms_json",
+        "domain_interests": "domain_interests_json",
+        "tech_stack": "tech_stack_json",
+        "projects": "projects_json",
+        "internships": "internships_json",
+        "certifications": "certifications_json",
+    }
+    for key, col in json_list_fields.items():
+        if key in data and data[key] is not None:
+            if not isinstance(data[key], list):
+                raise ValueError(f"{key} must be a list")
+            setattr(intel, col, json.dumps(data[key]))
+
+    json_dict_fields = {
+        "soft_skills": "soft_skills_json",
+        "learning_habits": "learning_habits_json",
+        "career_preferences": "career_preferences_json",
+        "manual_telemetry": "manual_telemetry_json",
+    }
+    for key, col in json_dict_fields.items():
+        if key in data and data[key] is not None:
+            if not isinstance(data[key], dict):
+                raise ValueError(f"{key} must be an object")
+            setattr(intel, col, json.dumps(data[key]))
+
+    if "assessments" in data and data["assessments"] is not None:
+        if not isinstance(data["assessments"], dict):
+            raise ValueError("assessments must be an object")
+        for assess_id, rec in data["assessments"].items():
+            if not isinstance(rec, dict):
+                raise ValueError(f"Assessment '{assess_id}' must be an object")
+            st = rec.get("status", "Not Started")
+            if st not in VALID_ASSESSMENT_STATUSES:
+                raise ValueError(f"Invalid status '{st}' for assessment '{assess_id}'")
+            if st == "Completed" and rec.get("score") is not None:
+                sc = float(rec["score"])
+                if sc < 0.0 or sc > 100.0:
+                    raise ValueError(f"Assessment '{assess_id}' score must be 0–100")
+        intel.assessments_json = json.dumps(data["assessments"])
+
+    if "cp_experience" in data:
+        intel.cp_experience = str(data["cp_experience"])[:80] if data["cp_experience"] else None
+    if "resume_name" in data:
+        intel.resume_name = str(data["resume_name"])[:255] if data["resume_name"] else None
+    if "telemetry_consent" in data and data["telemetry_consent"] is not None:
+        if not isinstance(data["telemetry_consent"], bool):
+            raise ValueError("telemetry_consent must be a boolean")
+        intel.telemetry_consent = data["telemetry_consent"]
+
+    db.session.flush()
+    completion = calculate_profile_completion(student_id)
+    intel.completion_pct = completion["completion_pct"]
+    db.session.commit()
+    return get_intelligence_profile(student_id)
+
+
+def update_optional_assessments(student_id: int, assessment_id: str, status: str, score=None) -> dict:
+    """Update a single optional assessment without blocking profile or predictions."""
+    if status not in VALID_ASSESSMENT_STATUSES:
+        raise ValueError(f"Invalid assessment status '{status}'")
+    if score is not None:
+        s_val = float(score)
+        if s_val < 0.0 or s_val > 100.0:
+            raise ValueError("score must be between 0.0 and 100.0")
+    else:
+        s_val = None
+
+    from datetime import datetime, timezone
+    from app.models.student_intelligence import StudentIntelligenceProfile
+    user = db.session.get(User, student_id)
+    if not user:
+        raise ValueError("Profile not found")
+
+    intel = StudentIntelligenceProfile.query.filter_by(student_id=student_id).first()
+    if not intel:
+        intel = StudentIntelligenceProfile(student_id=student_id)
+        db.session.add(intel)
+
+    current = {}
+    if intel.assessments_json:
+        try:
+            current = json.loads(intel.assessments_json) or {}
+        except ValueError:
+            current = {}
+
+    current[assessment_id] = {
+        "status": status,
+        "score": s_val if status == "Completed" else None,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    intel.assessments_json = json.dumps(current)
+    db.session.commit()
+    return current

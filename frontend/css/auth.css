@@ -333,7 +333,7 @@
     bottom: 0;
     z-index: 1;
     overflow-x: hidden;
-    overflow-y: auto;
+    overflow-y: hidden;
 }
 
 /* Subtle Ruled Notebook Lines */
@@ -622,6 +622,43 @@
     flex-direction: column;
     gap: 0.95rem;
     max-width: 440px;
+}
+
+.page-signup-under .page-sheet-content {
+    padding: 1.45rem 2.35rem 1.2rem;
+}
+
+.page-signup-under .page-header-row {
+    margin-bottom: 0.4rem;
+}
+
+.page-signup-under .page-heading-block {
+    margin-bottom: 0.6rem;
+}
+
+.page-signup-under .handwritten-title {
+    font-size: 1.7rem;
+}
+
+.page-signup-under .notebook-tabs {
+    margin-bottom: 0.75rem;
+}
+
+.page-signup-under .notebook-form {
+    gap: 0.55rem;
+}
+
+.page-signup-under .form-group {
+    gap: 0.2rem;
+}
+
+.page-signup-under .input-wrapper input {
+    padding-top: 0.52rem;
+    padding-bottom: 0.52rem;
+}
+
+.page-signup-under .btn-notebook-primary {
+    padding: 0.68rem 1.25rem;
 }
 
 .form-group {

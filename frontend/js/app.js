@@ -197,6 +197,16 @@ async function syncProfileToBackend(profile, allowReauth = true) {
         return Number.isFinite(num) ? num : fallback;
     };
 
+    const techStack = Array.isArray(profile.techStack) ? profile.techStack : [];
+    const levelToScore = { Basic: 45.0, Advanced: 80.0, Master: 95.0 };
+    const getTechScore = (matchFn, skillTag, fallbackActive, fallbackInactive) => {
+        const entry = techStack.find(matchFn);
+        if (entry && levelToScore[entry.level]) return levelToScore[entry.level];
+        return skillsList.includes(skillTag) ? fallbackActive : fallbackInactive;
+    };
+    const dsaSolved = Math.max(0, Math.round(toFinite(profile.problemsSolved, 240)));
+    const derivedDsaScore = Math.min(100, Math.max(20, Math.round((dsaSolved / 300) * 100)));
+
     const payload = {
         academics: [
             {
@@ -209,13 +219,13 @@ async function syncProfileToBackend(profile, allowReauth = true) {
             }
         ],
         skills: {
-            dsa_score: skillsList.includes("DSA") ? 85.0 : 45.0,
-            python_prof: skillsList.includes("Python") ? 90.0 : 40.0,
-            cpp_prof: skillsList.includes("C/C++") ? 80.0 : 35.0,
-            aiml_knowledge: skillsList.includes("AI/ML") ? 85.0 : 30.0,
+            dsa_score: derivedDsaScore,
+            python_prof: getTechScore((t) => /python/i.test(t.name), "Python", 90.0, 40.0),
+            cpp_prof: getTechScore((t) => /c\+\+/i.test(t.name), "C/C++", 80.0, 35.0),
+            aiml_knowledge: getTechScore((t) => /ai|ml|genai|langchain/i.test(t.name), "AI/ML", 85.0, 30.0),
             communication_score: Math.min(100, Math.max(0, toFinite(soft.communication, 75.0))),
             total_commits: Math.max(0, Math.round(toFinite(profile.totalCommits, 180))),
-            problems_solved: Math.max(0, Math.round(toFinite(profile.problemsSolved, 240))),
+            problems_solved: dsaSolved,
             contest_rating: Math.max(0, toFinite(profile.contestRating, 1550.0)),
             project_count: Math.max(0, Math.round(toFinite(profile.projectsCount, 4))),
             internship_exp: Math.max(0, Math.round(toFinite(profile.internshipsCount, 0)) * 3),
@@ -534,10 +544,6 @@ function initInstagramSettingsBar(profile) {
                                 <i class="fa-solid fa-circle-check"></i>
                                 <span>Active</span>
                             </span>
-                            <button type="button" class="ig-edit-name-btn" id="ig-toggle-edit-name-btn" title="Edit your display name">
-                                <i class="fa-solid fa-pen"></i>
-                                <span>Edit Name</span>
-                            </button>
                         </div>
                     </div>
                 </div>
@@ -574,13 +580,17 @@ function initInstagramSettingsBar(profile) {
                     <i class="fa-solid fa-circle-plus" style="color: #10B981;"></i>
                     <span>Create New Account</span>
                 </button>
+                <a href="input.html" class="ig-menu-item" id="ig-btn-edit-profile">
+                    <i class="fa-solid fa-user-pen" style="color: #F59E0B;"></i>
+                    <span>Edit Profile</span>
+                </a>
                 <a href="settings.html" class="ig-menu-item">
                     <i class="fa-solid fa-gear" style="color: #6366F1;"></i>
                     <span>Settings &amp; Preferences</span>
                 </a>
-                <a href="input.html" class="ig-menu-item">
-                    <i class="fa-solid fa-id-badge" style="color: #F59E0B;"></i>
-                    <span>Full Profile Details</span>
+                <a href="admin.html?reauth=1" class="ig-menu-item" id="ig-btn-admin-portal">
+                    <i class="fa-solid fa-shield-halved" style="color: #16A34A;"></i>
+                    <span>Admin Dashboard</span>
                 </a>
             </div>
 
@@ -590,11 +600,6 @@ function initInstagramSettingsBar(profile) {
                     <i class="fa-solid fa-right-from-bracket"></i>
                     <span>Log Out (${firstName})</span>
                 </button>
-            </div>
-
-            <div class="ig-dropdown-footer">
-                <span style="cursor: pointer; text-decoration: underline;" id="ig-btn-logout-all">Log Out All Accounts</span>
-                <span>Dron AI &bull; v3.2</span>
             </div>
         </div>
     `;
@@ -1220,10 +1225,27 @@ window.closeAllModals = closeAllModals;
 function initInputPage() {
     const profile = getStudentProfile();
 
-    // 1. Populate basic inputs
+    // 1. Populate basic inputs (snapping select controls to nearest numeric option if needed)
     const setVal = (id, val) => {
         const el = document.getElementById(id);
-        if (el && val !== undefined) el.value = val;
+        if (!el || val === undefined || val === null) return;
+        if (el.tagName === "SELECT" && !Array.from(el.options).some((o) => o.value === String(val))) {
+            const target = Number(val);
+            if (Number.isFinite(target)) {
+                let bestOpt = el.options[0];
+                let bestDiff = Infinity;
+                Array.from(el.options).forEach((opt) => {
+                    const diff = Math.abs(Number(opt.value) - target);
+                    if (Number.isFinite(diff) && diff < bestDiff) {
+                        bestDiff = diff;
+                        bestOpt = opt;
+                    }
+                });
+                if (bestOpt) el.value = bestOpt.value;
+                return;
+            }
+        }
+        el.value = val;
     };
 
     setVal("input-full-name", profile.fullName);
@@ -1235,6 +1257,7 @@ function initInputPage() {
     setVal("input-cgpa", profile.cgpa);
     setVal("input-attendance", profile.attendancePct);
     setVal("input-backlogs", profile.activeBacklogs);
+    setVal("input-dsa-solved", profile.problemsSolved ?? 240);
 
     setVal("input-projects", profile.projectsCount);
     setVal("input-internships", profile.internshipsCount);
@@ -1243,45 +1266,149 @@ function initInputPage() {
 
     setVal("input-github", profile.githubUrl);
     setVal("input-leetcode", profile.leetcodeUrl);
+    setVal("input-codeforces", profile.codeforcesUrl);
+    setVal("input-codechef", profile.codechefUrl);
+    setVal("input-gfg", profile.gfgUrl);
+    setVal("input-kaggle", profile.kaggleUrl);
 
-    // 2. Populate and bind Technical Skill Chips
-    const selectedSkills = new Set(profile.technicalSkills || []);
-    const chipElements = document.querySelectorAll(".skill-chip");
-    chipElements.forEach((chip) => {
-        const skill = chip.getAttribute("data-skill");
-        if (selectedSkills.has(skill)) {
-            chip.classList.add("active");
-            chip.setAttribute("aria-pressed", "true");
-        } else {
-            chip.classList.remove("active");
-            chip.setAttribute("aria-pressed", "false");
-        }
-
-        chip.addEventListener("click", () => {
-            const isActive = chip.classList.toggle("active");
-            chip.setAttribute("aria-pressed", isActive ? "true" : "false");
+    // Resume upload preview & state
+    const resumeInput = document.getElementById("input-resume");
+    const resumeStatus = document.getElementById("resume-file-status");
+    let selectedResumeName = profile.resumeName || "";
+    if (resumeStatus && selectedResumeName) {
+        resumeStatus.textContent = `Uploaded: ${selectedResumeName}`;
+    }
+    if (resumeInput) {
+        resumeInput.addEventListener("change", () => {
+            const file = resumeInput.files && resumeInput.files[0];
+            if (file) {
+                selectedResumeName = file.name;
+                if (resumeStatus) {
+                    const kb = Math.max(1, Math.round(file.size / 1024));
+                    resumeStatus.textContent = `Selected: ${file.name} (${kb} KB)`;
+                }
+            }
         });
-    });
+    }
 
-    // 3. Populate and bind Soft Skill Sliders
-    const soft = profile.softSkills || {};
-    const bindSlider = (sliderId, labelId, initialVal, suffix = "%") => {
-        const slider = document.getElementById(sliderId);
-        const label = document.getElementById(labelId);
-        if (slider) {
-            slider.value = initialVal || 70;
-            if (label) label.textContent = `${slider.value}${suffix}`;
+    // 2. Populate and bind Dynamic Tech Stack (Unique Techs + Basic/Advanced/Master)
+    const TECH_OPTIONS = [
+        "Python",
+        "C++",
+        "Java",
+        "JavaScript / TypeScript",
+        "Go",
+        "Rust",
+        "SQL & Databases",
+        "AI / ML Tools (PyTorch / TensorFlow)",
+        "GenAI / LangChain",
+        "React / Next.js",
+        "Docker / Kubernetes",
+        "Cloud (AWS / GCP)"
+    ];
+    const techListContainer = document.getElementById("tech-stack-list");
+    const addTechBtn = document.getElementById("btn-add-tech");
 
-            slider.addEventListener("input", (e) => {
-                if (label) label.textContent = `${e.target.value}${suffix}`;
+    const syncTechOptionAvailability = () => {
+        if (!techListContainer) return;
+        const selects = Array.from(techListContainer.querySelectorAll(".tech-name-select"));
+        const chosenSet = new Set(selects.map((s) => s.value));
+
+        selects.forEach((sel) => {
+            Array.from(sel.options).forEach((opt) => {
+                opt.disabled = opt.value !== sel.value && chosenSet.has(opt.value);
             });
+        });
+
+        if (addTechBtn) {
+            const remaining = TECH_OPTIONS.some((t) => !chosenSet.has(t));
+            addTechBtn.disabled = !remaining;
         }
     };
 
-    bindSlider("slider-communication", "val-communication", soft.communication);
-    bindSlider("slider-problem-solving", "val-problem-solving", soft.problemSolving);
-    bindSlider("slider-leadership", "val-leadership", soft.leadership);
-    bindSlider("slider-adaptability", "val-adaptability", soft.adaptability);
+    const getNextAvailableTech = () => {
+        if (!techListContainer) return TECH_OPTIONS[0];
+        const chosenSet = new Set(
+            Array.from(techListContainer.querySelectorAll(".tech-name-select")).map((s) => s.value)
+        );
+        return TECH_OPTIONS.find((t) => !chosenSet.has(t)) || null;
+    };
+
+    const createTechRow = (techName = "Python", techLevel = "Basic") => {
+        if (!techListContainer) return;
+        const chosenSet = new Set(
+            Array.from(techListContainer.querySelectorAll(".tech-name-select")).map((s) => s.value)
+        );
+        const resolvedTech = chosenSet.has(techName) ? getNextAvailableTech() : techName;
+        if (!resolvedTech) return;
+
+        const row = document.createElement("div");
+        row.className = "tech-stack-row";
+        row.style.cssText = "display: grid; grid-template-columns: 1fr 180px auto; gap: 0.75rem; align-items: center;";
+
+        const techSelect = document.createElement("select");
+        techSelect.className = "form-control tech-name-select";
+        TECH_OPTIONS.forEach((opt) => {
+            const optionEl = document.createElement("option");
+            optionEl.value = opt;
+            optionEl.textContent = opt;
+            if (opt === resolvedTech) optionEl.selected = true;
+            techSelect.appendChild(optionEl);
+        });
+        techSelect.addEventListener("change", syncTechOptionAvailability);
+
+        const levelSelect = document.createElement("select");
+        levelSelect.className = "form-control tech-level-select";
+        ["Basic", "Advanced", "Master"].forEach((lvl) => {
+            const optionEl = document.createElement("option");
+            optionEl.value = lvl;
+            optionEl.textContent = lvl;
+            if (lvl === techLevel) optionEl.selected = true;
+            levelSelect.appendChild(optionEl);
+        });
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "btn btn-outline btn-small";
+        removeBtn.title = "Remove technology";
+        removeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+        removeBtn.addEventListener("click", () => {
+            row.remove();
+            syncTechOptionAvailability();
+        });
+
+        row.appendChild(techSelect);
+        row.appendChild(levelSelect);
+        row.appendChild(removeBtn);
+        techListContainer.appendChild(row);
+        syncTechOptionAvailability();
+    };
+
+    if (techListContainer) {
+        techListContainer.innerHTML = "";
+        const initialTech = Array.isArray(profile.techStack) && profile.techStack.length > 0
+            ? profile.techStack
+            : [
+                { name: "Python", level: "Advanced" },
+                { name: "C++", level: "Basic" },
+                { name: "AI / ML Tools (PyTorch / TensorFlow)", level: "Advanced" },
+            ];
+        initialTech.forEach((item) => createTechRow(item.name, item.level));
+    }
+
+    if (addTechBtn) {
+        addTechBtn.addEventListener("click", () => {
+            const nextTech = getNextAvailableTech();
+            if (nextTech) createTechRow(nextTech, "Basic");
+        });
+    }
+
+    // 3. Populate Soft Skill Selectors
+    const soft = profile.softSkills || {};
+    setVal("slider-communication", soft.communication);
+    setVal("slider-problem-solving", soft.problemSolving);
+    setVal("slider-leadership", soft.leadership);
+    setVal("slider-adaptability", soft.adaptability);
 
     // 4. "Load Demo Profile" Helper Button
     const demoBtn = document.getElementById("btn-load-demo");
@@ -1299,15 +1426,18 @@ function initInputPage() {
             e.preventDefault();
 
             const submitBtn = form.querySelector("button[type='submit']");
-            const originalBtnHtml = submitBtn ? submitBtn.innerHTML : "Save";
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Running ML Pipeline...';
             }
 
-            // Extract selected technical skills
-            const activeChips = document.querySelectorAll(".skill-chip.active");
-            const skillsArray = Array.from(activeChips).map((c) => c.getAttribute("data-skill"));
+            // Collect dynamic tech stack rows
+            const techRows = document.querySelectorAll("#tech-stack-list .tech-stack-row");
+            const techStack = Array.from(techRows).map((row) => ({
+                name: row.querySelector(".tech-name-select")?.value || "Python",
+                level: row.querySelector(".tech-level-select")?.value || "Basic",
+            }));
+            const skillsArray = Array.from(new Set(techStack.map((t) => t.name)));
 
             const parseNum = (id, fallback) => {
                 const el = document.getElementById(id);
@@ -1329,12 +1459,14 @@ function initInputPage() {
                 cgpa: parseNum("input-cgpa", 8.5),
                 attendancePct: parseNum("input-attendance", 85.0),
                 activeBacklogs: Number(document.getElementById("input-backlogs")?.value) || 0,
+                problemsSolved: Math.max(0, Math.round(parseNum("input-dsa-solved", 240))),
+                techStack,
                 technicalSkills: skillsArray,
                 softSkills: {
                     communication: Number(document.getElementById("slider-communication")?.value) || 75,
                     problemSolving: Number(document.getElementById("slider-problem-solving")?.value) || 85,
-                    leadership: Number(document.getElementById("slider-leadership")?.value) || 70,
-                    adaptability: Number(document.getElementById("slider-adaptability")?.value) || 80,
+                    leadership: Number(document.getElementById("slider-leadership")?.value) || 75,
+                    adaptability: Number(document.getElementById("slider-adaptability")?.value) || 85,
                 },
                 projectsCount: Number(document.getElementById("input-projects")?.value) || 0,
                 internshipsCount: Number(document.getElementById("input-internships")?.value) || 0,
@@ -1342,6 +1474,11 @@ function initInputPage() {
                 hackathonsCount: Number(document.getElementById("input-hackathons")?.value) || 0,
                 githubUrl: document.getElementById("input-github")?.value || "",
                 leetcodeUrl: document.getElementById("input-leetcode")?.value || "",
+                codeforcesUrl: document.getElementById("input-codeforces")?.value || "",
+                codechefUrl: document.getElementById("input-codechef")?.value || "",
+                gfgUrl: document.getElementById("input-gfg")?.value || "",
+                kaggleUrl: document.getElementById("input-kaggle")?.value || "",
+                resumeName: selectedResumeName || "",
             };
 
             saveStudentProfile(updatedProfile);
@@ -1351,7 +1488,15 @@ function initInputPage() {
                 await syncProfileToBackend(updatedProfile);
                 await Promise.allSettled([
                     apiCall("/predictions/placement", "POST"),
-                    apiCall("/career/recommend", "POST", { top_k: 5 })
+                    apiCall("/career/recommend", "POST", { top_k: 5 }),
+                    apiCall("/metrics/sync-platforms", "POST", {
+                        github_handle: updatedProfile.githubUrl,
+                        leetcode_username: updatedProfile.leetcodeUrl,
+                        codeforces_handle: updatedProfile.codeforcesUrl,
+                        codechef_handle: updatedProfile.codechefUrl,
+                        geeksforgeeks_handle: updatedProfile.gfgUrl,
+                        kaggle_handle: updatedProfile.kaggleUrl,
+                    }),
                 ]);
             } catch (err) {
                 console.warn("Backend ML sync notification:", err);
@@ -1378,6 +1523,33 @@ async function initDashboardPage() {
     setText("kpi-cgpa-val", Number(profile.cgpa).toFixed(2));
     setText("kpi-attendance-val", `${Number(profile.attendancePct).toFixed(1)}%`);
     setText("kpi-backlogs-val", `${profile.activeBacklogs} Active`);
+
+    // Populate Profile & Data Provenance Strip
+    const compEl = document.getElementById("dash-profile-completion");
+    if (compEl) {
+        const hasCore = Boolean(profile.fullName && profile.cgpa !== undefined);
+        const hasTech = Array.isArray(profile.techStack) ? profile.techStack.length > 0 : Boolean((profile.technicalSkills || []).length);
+        const hasTel = Boolean(profile.githubUrl || profile.leetcodeUrl);
+        const pct = (hasCore ? 45 : 0) + (hasTech ? 25 : 0) + (hasTel ? 20 : 0) + (profile.careerPreferences?.domains?.length ? 10 : 0);
+        compEl.textContent = `${Math.min(100, pct)}%`;
+    }
+    const telEl = document.getElementById("dash-telemetry-status");
+    if (telEl) {
+        const gh = profile.githubUrl ? "GitHub Linked" : "GitHub Unlinked";
+        const lc = profile.leetcodeUrl ? "LeetCode Linked" : "LeetCode Unlinked";
+        telEl.textContent = `${gh} • ${lc}`;
+    }
+    const assEl = document.getElementById("dash-assessment-status");
+    if (assEl) {
+        const vals = Object.values(profile.assessments || {});
+        const done = vals.filter((a) => a.status === "Completed").length;
+        const skipped = vals.filter((a) => a.status === "Skipped").length;
+        assEl.textContent = vals.length ? `${done} Completed, ${skipped} Skipped (Optional)` : "Optional (Not Started)";
+    }
+    const updEl = document.getElementById("dash-profile-updated");
+    if (updEl && profile.profileUpdatedAt) {
+        updEl.textContent = `Updated: ${new Date(profile.profileUpdatedAt).toLocaleDateString()}`;
+    }
     setText("kpi-solved-val", `${profile.problemsSolved || 240}+`);
     setText("kpi-commits-val", `${profile.totalCommits || 180}+`);
 
@@ -1997,7 +2169,8 @@ function getHealthEndpointUrl() {
     if (!isLocalStatic && window.location.origin && window.location.origin.startsWith("http")) {
         return "/api/health";
     }
-    return "http://localhost:5000/api/health";
+    const host = window.location.hostname || "localhost";
+    return `http://${host}:5000/api/health`;
 }
 
 async function checkSystemHealth() {
@@ -2101,7 +2274,7 @@ document.addEventListener("DOMContentLoaded", () => {
         initLandingDashboard();
     }
 
-    if (document.getElementById("student-input-form")) {
+    if (document.getElementById("student-input-form") && !document.querySelector('script[src*="profile_intake.js"]')) {
         initInputPage();
     } else if (document.getElementById("academicTrajectoryChart")) {
         initDashboardPage();

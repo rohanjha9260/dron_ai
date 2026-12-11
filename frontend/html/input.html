@@ -3,238 +3,153 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Dron AI - Student Profile & Quantitative Telemetry Input Portal">
-    <title>Dron AI — Student Profile Input Portal</title>
-    <!-- Stylesheet -->
-    <link rel="stylesheet" href="../css/styles.css">
-    <!-- Font Awesome 6 Icons -->
+    <title>Student Profile — Dron AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        .completion-banner {
+            background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px;
+            padding: 0.9rem 1.25rem; margin-bottom: 1.25rem;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;
+        }
+        .completion-bar-track { width: 200px; height: 8px; background: #F1F5F9; border-radius: 999px; overflow: hidden; }
+        .completion-bar-fill { height: 100%; background: #22C55E; transition: width 0.25s ease; }
+        .dynamic-item-card {
+            background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px;
+            padding: 0.8rem; margin-bottom: 0.65rem;
+        }
+        .optional-tag {
+            font-size: 0.68rem; font-weight: 600; padding: 0.12rem 0.45rem;
+            border-radius: 6px; background: #F1F5F9; color: #64748B; margin-left: 0.35rem;
+        }
+        .chip-select-grid { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+        .chip-toggle-btn {
+            padding: 0.35rem 0.75rem; border-radius: 999px; border: 1px solid #CBD5E1;
+            background: #FFFFFF; color: #334155; font-size: 0.78rem; font-weight: 500; cursor: pointer;
+        }
+        .chip-toggle-btn.active { background: #ECFDF5; border-color: #22C55E; color: #15803D; font-weight: 600; }
+    </style>
 </head>
-<body>
-
-    <div class="app-container">
-        <!-- Fixed Left Sidebar -->
-        <aside class="app-sidebar">
+<body class="app-body">
+    <div class="app-layout">
+        <aside class="app-sidebar" id="app-sidebar">
             <div class="sidebar-header">
-                <a href="index.html" class="sidebar-brand-link" title="Open Main Landing Page">
-                    <div class="brand-logo-icon">
-                        <i class="fa-solid fa-brain"></i>
-                    </div>
-                    <div class="brand-info">
-                        <span class="brand-title">Dron AI</span>
-                        <span class="brand-subtitle">CAREER INTELLIGENCE</span>
+                <a href="dashboard.html" class="brand-logo" style="text-decoration: none;">
+                    <div class="brand-icon"><i class="fa-solid fa-brain"></i></div>
+                    <div>
+                        <span class="brand-name">Dron AI</span>
+                        <span class="brand-sub">Career Intelligence</span>
                     </div>
                 </a>
+                <button class="mobile-close-btn" id="mobile-close-sidebar" aria-label="Close sidebar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
-
             <nav class="sidebar-nav">
-                <!-- Group 1: OVERVIEW -->
-                <div class="nav-section-title">
-                    <i class="fa-solid fa-shapes section-icon"></i>
-                    <span>OVERVIEW</span>
+                <div class="nav-section">
+                    <div class="nav-section-title">Core</div>
+                    <a href="dashboard.html" class="nav-item" data-page="dashboard"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></a>
+                    <a href="input.html" class="nav-item active" data-page="input"><i class="fa-solid fa-user-pen"></i><span>Student Profile</span></a>
+                    <a href="academic.html" class="nav-item" data-page="academic"><i class="fa-solid fa-graduation-cap"></i><span>Academics</span></a>
+                    <a href="telemetry.html" class="nav-item" data-page="telemetry"><i class="fa-solid fa-code-branch"></i><span>Telemetry</span></a>
                 </div>
-                <div class="nav-group-card">
-                    <a href="dashboard.html" class="nav-item" data-page="dashboard">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-chart-simple"></i>
-                        </div>
-                        <span class="nav-item-title">Dashboard</span>
-                    </a>
-                </div>
-
-                <!-- Group 2: PROFILE & ACADEMICS -->
-                <div class="nav-section-title">
-                    <i class="fa-solid fa-user section-icon"></i>
-                    <span>PROFILE &amp; ACADEMICS</span>
-                </div>
-                <div class="nav-group-card">
-                    <a href="input.html" class="nav-item active" data-page="profile">
-                        <div class="nav-item-icon">
-                            <i class="fa-regular fa-user"></i>
-                        </div>
-                        <span class="nav-item-title">Student Profile</span>
-                    </a>
-                    <a href="academic.html" class="nav-item" data-page="academic">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-graduation-cap"></i>
-                        </div>
-                        <span class="nav-item-title">Academic Records</span>
-                    </a>
-                    <a href="input.html#skills" class="nav-item" data-page="skills-connections">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-link"></i>
-                        </div>
-                        <span class="nav-item-title">Skills &amp; Connections</span>
-                    </a>
-                    <a href="telemetry.html" class="nav-item" data-page="telemetry">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-code-branch"></i>
-                        </div>
-                        <span class="nav-item-title">Developer Telemetry</span>
-                    </a>
-                </div>
-
-                <!-- Group 3: CAREER INTELLIGENCE -->
-                <div class="nav-section-title">
-                    <i class="fa-solid fa-robot section-icon"></i>
-                    <span>CAREER INTELLIGENCE</span>
-                </div>
-                <div class="nav-group-card">
-                    <a href="academic.html#prediction" class="nav-item" data-page="academic-prediction">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-chart-line"></i>
-                        </div>
-                        <span class="nav-item-title">Academic Prediction</span>
-                    </a>
-                    <a href="placement.html" class="nav-item" data-page="placement">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-bullseye"></i>
-                        </div>
-                        <span class="nav-item-title">Placement Readiness</span>
-                    </a>
-                    <a href="career.html" class="nav-item" data-page="career">
-                        <div class="nav-item-icon">
-                            <i class="fa-regular fa-compass"></i>
-                        </div>
-                        <span class="nav-item-title">Career Recommendations</span>
-                    </a>
-                    <a href="roadmap.html#tab-gap" class="nav-item" data-page="skill-gap">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-sliders"></i>
-                        </div>
-                        <span class="nav-item-title">Skill Gap Analysis</span>
-                    </a>
-                    <a href="roadmap.html" class="nav-item" data-page="roadmap">
-                        <div class="nav-item-icon">
-                            <i class="fa-regular fa-map"></i>
-                        </div>
-                        <span class="nav-item-title">Personalized Roadmap</span>
-                    </a>
-                </div>
-
-                <!-- Group 4: INTERVIEW & DEVELOPMENT -->
-                <div class="nav-section-title">
-                    <i class="fa-solid fa-calendar-check section-icon"></i>
-                    <span>INTERVIEW &amp; DEVELOPMENT</span>
-                </div>
-                <div class="nav-group-card">
-                    <a href="mock_interview.html" class="nav-item" data-page="mock-interview">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-microphone"></i>
-                        </div>
-                        <span class="nav-item-title">AI Mock Interview</span>
-                    </a>
-                    <a href="interview.html" class="nav-item" data-page="interview">
-                        <div class="nav-item-icon">
-                            <i class="fa-regular fa-message"></i>
-                        </div>
-                        <span class="nav-item-title">Interview Guide &amp; Q&amp;A</span>
-                    </a>
-                    <a href="mock_interview.html#history" class="nav-item" data-page="interview-feedback">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-clipboard-check"></i>
-                        </div>
-                        <span class="nav-item-title">Interview Feedback</span>
-                    </a>
-                    <a href="softskills.html" class="nav-item" data-page="soft-skills">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-user-group"></i>
-                        </div>
-                        <span class="nav-item-title">Soft Skills &amp; Pitch</span>
-                    </a>
-                </div>
-
-                <!-- Group 5: SUPPORT -->
-                <div class="nav-section-title">
-                    <i class="fa-solid fa-users section-icon"></i>
-                    <span>SUPPORT</span>
-                </div>
-                <div class="nav-group-card">
-                    <a href="roadmap.html#tab-checkin" class="nav-item" data-page="mentorship">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-user-group"></i>
-                        </div>
-                        <span class="nav-item-title">Mentorship Hub</span>
-                    </a>
-                    <a href="settings.html" class="nav-item" data-page="settings">
-                        <div class="nav-item-icon">
-                            <i class="fa-solid fa-gear"></i>
-                        </div>
-                        <span class="nav-item-title">Settings &amp; Help</span>
-                    </a>
+                <div class="nav-section">
+                    <div class="nav-section-title">AI &amp; Prep</div>
+                    <a href="placement.html" class="nav-item" data-page="placement"><i class="fa-solid fa-bullseye"></i><span>Placement ML</span></a>
+                    <a href="career.html" class="nav-item" data-page="career"><i class="fa-solid fa-compass"></i><span>Career Match</span></a>
+                    <a href="roadmap.html" class="nav-item" data-page="roadmap"><i class="fa-solid fa-map"></i><span>Roadmap</span></a>
+                    <a href="mock_interview.html" class="nav-item" data-page="mock_interview"><i class="fa-solid fa-microphone"></i><span>Mock Interview</span></a>
+                    <a href="softskills.html" class="nav-item" data-page="softskills"><i class="fa-solid fa-people-group"></i><span>Soft Skills</span></a>
+                    <a href="settings.html" class="nav-item" data-page="settings"><i class="fa-solid fa-gear"></i><span>Settings</span></a>
                 </div>
             </nav>
-
             <div class="sidebar-footer">
                 <div class="user-mini-card">
-                    <div class="user-avatar" id="sidebar-user-avatar">RJ</div>
-                    <div class="user-details">
-                        <div class="user-name" id="sidebar-user-name">Rohan Jha</div>
-                        <div class="user-meta" id="sidebar-user-meta">Semester 6 &bull; 2026</div>
+                    <div class="user-avatar-sm" id="sidebar-user-avatar">RJ</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebar-user-name">Student</div>
+                        <div class="user-meta" id="sidebar-user-meta">Semester 6</div>
                     </div>
                 </div>
             </div>
         </aside>
 
-        <!-- Main Content Area -->
         <main class="app-main">
-            <!-- Top Sticky Header Bar -->
             <header class="app-header">
                 <div class="header-left">
                     <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation">
                         <i class="fa-solid fa-bars"></i>
                     </button>
-                    <div class="header-greeting">
-                        <h1 class="greeting-title">Unified Profile <span>Telemetry</span></h1>
-                    </div>
+                    <h2 class="header-page-title">Student <span>Profile</span></h2>
                 </div>
-
                 <div class="header-right">
                     <div class="header-badges">
-                        <span class="badge badge-purple" id="header-sem-badge">
-                            <span class="badge-dot badge-pulse"></span> Semester 6
-                        </span>
-                        <span class="badge badge-neutral" id="header-updated-badge">
-                            Updated Today
-                        </span>
+                        <div class="engine-live-pill checking" id="system-status-pill" title="Checking AI Engine &amp; Backend status...">
+                            <span class="status-indicator-dot" id="system-status-dot"></span>
+                            <span class="status-indicator-text" id="system-status-text">CHECKING...</span>
+                        </div>
                     </div>
                     <a href="dashboard.html" class="btn btn-outline btn-small">
                         <i class="fa-solid fa-chart-pie"></i>
-                        <span>View Dashboard</span>
+                        <span>Dashboard</span>
                     </a>
                 </div>
             </header>
 
-            <!-- Workspace Body -->
             <div class="app-content">
-                <div class="input-page-header">
-                    <h1>Student Academic &amp; Skill Profile Intake</h1>
-                    <p>Provide your quantitative metrics, technical proficiencies, and developer telemetry to initialize the Dron AI predictive inference and career guidance engine.</p>
+                <div class="input-page-header" style="margin-bottom: 1rem;">
+                    <h1>Student Intelligence Profile</h1>
+                    <p>Complete your core academic, technical, project, and telemetry details on one page to power Dron-AI predictions.</p>
                 </div>
 
-                <form id="student-input-form" class="input-form-grid">
-                    <!-- Section 1: Demographics & Academic Performance -->
-                    <div class="form-section-card">
-                        <div class="section-card-title">
-                            <i class="fa-solid fa-graduation-cap"></i>
-                            <span>1. Academic Records &amp; Demographics</span>
+                <div class="completion-banner">
+                    <div>
+                        <div style="font-size: 0.74rem; font-weight: 700; color: #64748B; text-transform: uppercase;">Profile Completion</div>
+                        <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.3rem;">
+                            <div class="completion-bar-track"><div class="completion-bar-fill" id="profile-completion-bar" style="width: 0%;"></div></div>
+                            <strong id="profile-completion-pct" style="color: #15803D; font-size: 0.9rem;">0%</strong>
                         </div>
+                    </div>
+                    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-outline btn-small" id="btn-load-demo"><i class="fa-solid fa-wand-magic-sparkles"></i> Pre-fill Demo</button>
+                        <button type="button" class="btn btn-outline btn-small" id="btn-save-draft"><i class="fa-solid fa-floppy-disk"></i> Save Draft</button>
+                    </div>
+                </div>
 
+                <div id="intake-feedback-banner" style="display:none; padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1rem; font-size: 0.85rem; font-weight: 600;"></div>
+
+                <form id="student-input-form" class="intake-form-wrapper" novalidate>
+                    <!-- 1. Academic Details -->
+                    <div class="form-section-card">
+                        <div class="section-card-title"><i class="fa-solid fa-graduation-cap"></i><span>1. Academic Records &amp; Demographics</span></div>
                         <div class="form-row-2">
                             <div class="form-group">
-                                <label class="form-label" for="input-full-name">Full Student Name</label>
+                                <label class="form-label" for="input-full-name">Full Name *</label>
                                 <input type="text" id="input-full-name" class="form-control" placeholder="e.g. Rohan Jha" required>
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="input-branch">Academic Branch</label>
-                                <input type="text" id="input-branch" class="form-control" placeholder="Computer Science &amp; Engineering" required>
+                                <label class="form-label" for="input-branch">Academic Branch *</label>
+                                <input type="text" id="input-branch" list="branch-options" class="form-control" placeholder="Search or select branch..." required>
+                                <datalist id="branch-options">
+                                    <option value="Computer Science & Engineering">
+                                    <option value="Artificial Intelligence & Machine Learning">
+                                    <option value="Data Science & Engineering">
+                                    <option value="Information Technology">
+                                    <option value="Electronics & Communication Engineering">
+                                    <option value="Mechanical Engineering">
+                                </datalist>
                             </div>
                         </div>
-
                         <div class="form-row-2">
                             <div class="form-group">
-                                <label class="form-label" for="input-sem">Current Semester</label>
+                                <label class="form-label" for="input-sem">Current Semester *</label>
                                 <select id="input-sem" class="form-control">
+                                    <option value="Semester 1">Semester 1</option>
+                                    <option value="Semester 2">Semester 2</option>
+                                    <option value="Semester 3">Semester 3</option>
                                     <option value="Semester 4">Semester 4</option>
                                     <option value="Semester 5">Semester 5</option>
                                     <option value="Semester 6" selected>Semester 6</option>
@@ -243,193 +158,121 @@
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="input-cohort">Graduation Year</label>
-                                <input type="number" id="input-cohort" class="form-control" value="2026" min="2024" max="2030">
+                                <label class="form-label" for="input-cohort">Graduation Year *</label>
+                                <input type="number" id="input-cohort" class="form-control" value="2026" min="2020" max="2035" required>
                             </div>
                         </div>
-
                         <div class="form-row-3" style="margin-top: 0.5rem;">
-                            <div class="form-group">
-                                <label class="form-label" for="input-tenth">10th Board Score (%)</label>
-                                <input type="number" step="0.1" id="input-tenth" class="form-control" placeholder="92.4" min="0" max="100">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label" for="input-twelfth">12th Board Score (%)</label>
-                                <input type="number" step="0.1" id="input-twelfth" class="form-control" placeholder="89.6" min="0" max="100">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label" for="input-cgpa">Current CGPA (0-10)</label>
-                                <input type="number" step="0.01" id="input-cgpa" class="form-control" placeholder="8.65" min="0" max="10" required>
-                            </div>
+                            <div class="form-group"><label class="form-label" for="input-tenth">10th Board (%) *</label><input type="number" step="0.01" id="input-tenth" class="form-control" placeholder="92.4" min="0" max="100" required></div>
+                            <div class="form-group"><label class="form-label" for="input-twelfth">12th Board (%) *</label><input type="number" step="0.01" id="input-twelfth" class="form-control" placeholder="89.6" min="0" max="100" required></div>
+                            <div class="form-group"><label class="form-label" for="input-diploma">Diploma (%) <span class="optional-tag">Optional</span></label><input type="number" step="0.01" id="input-diploma" class="form-control" placeholder="If applicable" min="0" max="100"></div>
                         </div>
-
-                        <div class="form-row-2" style="margin-top: 0.5rem;">
-                            <div class="form-group">
-                                <label class="form-label" for="input-attendance">Attendance Percentage (%)</label>
-                                <input type="number" step="0.1" id="input-attendance" class="form-control" placeholder="88.5" min="0" max="100" required>
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label" for="input-backlogs">Active Academic Backlogs</label>
-                                <input type="number" id="input-backlogs" class="form-control" placeholder="0" min="0" value="0" required>
-                            </div>
+                        <div class="form-row-3" style="margin-top: 0.5rem;">
+                            <div class="form-group"><label class="form-label" for="input-cgpa">Current CGPA (0–10) *</label><input type="number" step="0.01" id="input-cgpa" class="form-control" placeholder="8.65" min="0" max="10" required></div>
+                            <div class="form-group"><label class="form-label" for="input-attendance">Attendance (%) *</label><input type="number" step="0.1" id="input-attendance" class="form-control" placeholder="88.5" min="0" max="100" required></div>
+                            <div class="form-group"><label class="form-label" for="input-backlogs">Active Backlogs *</label><input type="number" id="input-backlogs" class="form-control" value="0" min="0" required></div>
                         </div>
                     </div>
 
-                    <!-- Section 2: Technical Skills (Interactive Chips) -->
+                    <!-- 2. Technical Skills & Stack -->
                     <div class="form-section-card" id="skills">
-                        <div class="section-card-title">
-                            <i class="fa-solid fa-laptop-code"></i>
-                            <span>2. Technical Proficiencies (Click to Toggle)</span>
+                        <div class="section-card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                            <div style="display: flex; align-items: center; gap: 0.6rem;"><i class="fa-solid fa-laptop-code"></i><span>2. Technical Skills &amp; Stack</span></div>
+                            <button type="button" class="btn btn-outline btn-small" id="btn-add-tech"><i class="fa-solid fa-plus"></i> Add Tech</button>
                         </div>
-                        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem;">
-                            Select the key programming languages, computational frameworks, and engineering competencies you are actively practicing:
-                        </p>
+                        <div class="form-row-3" style="margin-bottom: 1rem;">
+                            <div class="form-group"><label class="form-label" for="input-dsa-solved">DSA Questions Solved *</label><input type="number" id="input-dsa-solved" class="form-control" value="240" min="0" required></div>
+                            <div class="form-group"><label class="form-label" for="input-cp-exp">CP Experience <span class="optional-tag">Optional</span></label>
+                                <select id="input-cp-exp" class="form-control">
+                                    <option value="None">None</option>
+                                    <option value="Beginner (<6 months)">Beginner (&lt; 6 months)</option>
+                                    <option value="Intermediate (6-18 months)" selected>Intermediate (6–18 months)</option>
+                                    <option value="Advanced (18+ months)">Advanced (18+ months)</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label class="form-label" for="tech-custom-input">Custom Tech <span class="optional-tag">Optional</span></label>
+                                <div style="display:flex; gap:0.4rem;"><input type="text" id="tech-custom-input" class="form-control" placeholder="e.g. FastAPI"><button type="button" class="btn btn-outline btn-small" id="btn-add-custom-tech">Add</button></div>
+                            </div>
+                        </div>
+                        <div id="tech-stack-list" style="display: flex; flex-direction: column; gap: 0.6rem;"></div>
+                    </div>
 
-                        <div class="skill-chips-grid" id="skill-chips-container">
-                            <button type="button" class="skill-chip active" data-skill="Python" aria-pressed="true">
-                                <i class="fa-brands fa-python"></i>
-                                <span>Python</span>
-                                <i class="fa-solid fa-check chip-check"></i>
-                            </button>
-                            <button type="button" class="skill-chip active" data-skill="DSA" aria-pressed="true">
-                                <i class="fa-solid fa-diagram-project"></i>
-                                <span>Data Structures &amp; Algorithms</span>
-                                <i class="fa-solid fa-check chip-check"></i>
-                            </button>
-                            <button type="button" class="skill-chip active" data-skill="C/C++" aria-pressed="true">
-                                <i class="fa-solid fa-code"></i>
-                                <span>C / C++</span>
-                                <i class="fa-solid fa-check chip-check"></i>
-                            </button>
-                            <button type="button" class="skill-chip active" data-skill="SQL" aria-pressed="true">
-                                <i class="fa-solid fa-database"></i>
-                                <span>SQL &amp; Databases</span>
-                                <i class="fa-solid fa-check chip-check"></i>
-                            </button>
-                            <button type="button" class="skill-chip active" data-skill="AI/ML" aria-pressed="true">
-                                <i class="fa-solid fa-brain"></i>
-                                <span>AI &amp; Machine Learning</span>
-                                <i class="fa-solid fa-check chip-check"></i>
-                            </button>
-                            <button type="button" class="skill-chip active" data-skill="Web Dev" aria-pressed="true">
-                                <i class="fa-solid fa-globe"></i>
-                                <span>Web Development</span>
-                                <i class="fa-solid fa-check chip-check"></i>
-                            </button>
-                            <button type="button" class="skill-chip" data-skill="Java" aria-pressed="false">
-                                <i class="fa-brands fa-java"></i>
-                                <span>Java Core</span>
-                                <i class="fa-solid fa-check chip-check"></i>
-                            </button>
-                            <button type="button" class="skill-chip" data-skill="Cloud/DevOps" aria-pressed="false">
-                                <i class="fa-solid fa-cloud"></i>
-                                <span>Cloud &amp; DevOps</span>
-                                <i class="fa-solid fa-check chip-check"></i>
-                            </button>
+                    <!-- 3. Soft Skills (Self-Reported) -->
+                    <div class="form-section-card">
+                        <div class="section-card-title"><i class="fa-solid fa-users-gear"></i><span>3. Soft Skills (Self-Reported)</span></div>
+                        <div id="soft-skills-grid" class="form-row-2"></div>
+                    </div>
+
+                    <!-- 4. Projects, Internships & Resume -->
+                    <div class="form-section-card">
+                        <div class="section-card-title"><i class="fa-solid fa-briefcase"></i><span>4. Projects, Internships &amp; Resume</span></div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
+                            <strong style="font-size: 0.88rem;">Projects (<span id="completed-projects-badge">0 Completed</span>)</strong>
+                            <button type="button" class="btn btn-outline btn-small" id="btn-add-project"><i class="fa-solid fa-plus"></i> Add Project</button>
+                        </div>
+                        <div id="projects-list"></div>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin: 1rem 0 0.6rem;">
+                            <strong style="font-size: 0.88rem;">Internships (<span id="internship-months-badge">0 Months</span>)</strong>
+                            <button type="button" class="btn btn-outline btn-small" id="btn-add-internship"><i class="fa-solid fa-plus"></i> Add Internship</button>
+                        </div>
+                        <div id="internships-list"></div>
+
+                        <div class="form-row-2" style="margin-top: 0.75rem;">
+                            <div class="form-group"><label class="form-label" for="input-certifications">Certifications &amp; Hackathons Count</label><input type="number" id="input-certifications" class="form-control" value="3" min="0"></div>
+                            <div class="form-group"><label class="form-label" for="input-resume">Upload Resume (PDF / DOCX) <span class="optional-tag">Optional</span></label><input type="file" id="input-resume" class="form-control" accept=".pdf,.doc,.docx"><div id="resume-file-status" style="font-size: 0.78rem; color: #16A34A; margin-top: 0.3rem;"></div></div>
                         </div>
                     </div>
 
-                    <!-- Section 3: Soft Skills & Analytical Aptitude (Sliders) -->
+                    <!-- 5. Live Coding Telemetry -->
                     <div class="form-section-card">
-                        <div class="section-card-title">
-                            <i class="fa-solid fa-users-gear"></i>
-                            <span>3. Soft Skills &amp; Behavioral Competencies</span>
+                        <div class="section-card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                            <div style="display: flex; align-items: center; gap: 0.6rem;"><i class="fa-solid fa-satellite-dish"></i><span>5. Live Coding Telemetry</span></div>
+                            <button type="button" class="btn btn-outline btn-small" id="btn-refresh-telemetry"><i class="fa-solid fa-rotate"></i> Sync Now</button>
                         </div>
-
+                        <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: #334155; margin-bottom: 0.85rem; cursor: pointer;">
+                            <input type="checkbox" id="input-telemetry-consent" checked>
+                            <span>Consent to sync public coding profiles via GitHub REST, LeetCode GraphQL, Codeforces REST &amp; CLIST APIs.</span>
+                        </label>
                         <div class="form-row-2">
-                            <div class="slider-container">
-                                <div class="slider-header">
-                                    <span>Communication &amp; Articulation</span>
-                                    <span class="slider-val-tag" id="val-communication">76%</span>
-                                </div>
-                                <input type="range" min="0" max="100" value="76" class="custom-slider" id="slider-communication">
-                            </div>
-                            <div class="slider-container">
-                                <div class="slider-header">
-                                    <span>Problem Solving &amp; Logic</span>
-                                    <span class="slider-val-tag" id="val-problem-solving">88%</span>
-                                </div>
-                                <input type="range" min="0" max="100" value="88" class="custom-slider" id="slider-problem-solving">
-                            </div>
+                            <div class="form-group"><label class="form-label" for="input-github">GitHub Profile URL</label><input type="url" id="input-github" class="form-control" placeholder="https://github.com/username"></div>
+                            <div class="form-group"><label class="form-label" for="input-leetcode">LeetCode Profile URL</label><input type="url" id="input-leetcode" class="form-control" placeholder="https://leetcode.com/u/username"></div>
                         </div>
-
-                        <div class="form-row-2" style="margin-top: 1.5rem;">
-                            <div class="slider-container">
-                                <div class="slider-header">
-                                    <span>Leadership &amp; Team Collaboration</span>
-                                    <span class="slider-val-tag" id="val-leadership">72%</span>
-                                </div>
-                                <input type="range" min="0" max="100" value="72" class="custom-slider" id="slider-leadership">
-                            </div>
-                            <div class="slider-container">
-                                <div class="slider-header">
-                                    <span>Adaptability &amp; Work Ethic</span>
-                                    <span class="slider-val-tag" id="val-adaptability">82%</span>
-                                </div>
-                                <input type="range" min="0" max="100" value="82" class="custom-slider" id="slider-adaptability">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Section 4: Professional Experience & Projects -->
-                    <div class="form-section-card">
-                        <div class="section-card-title">
-                            <i class="fa-solid fa-briefcase"></i>
-                            <span>4. Professional Projects &amp; Extracurriculars</span>
-                        </div>
-
-                        <div class="form-row-2">
-                            <div class="form-group">
-                                <label class="form-label" for="input-projects">Completed Software Projects Count</label>
-                                <input type="number" id="input-projects" class="form-control" value="4" min="0">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label" for="input-internships">Completed Industry Internships</label>
-                                <input type="number" id="input-internships" class="form-control" value="1" min="0">
-                            </div>
-                        </div>
-
                         <div class="form-row-2" style="margin-top: 0.5rem;">
-                            <div class="form-group">
-                                <label class="form-label" for="input-certifications">Industry Certifications Earned</label>
-                                <input type="number" id="input-certifications" class="form-control" value="3" min="0">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label" for="input-hackathons">Hackathons &amp; Code Competitions</label>
-                                <input type="number" id="input-hackathons" class="form-control" value="2" min="0">
-                            </div>
+                            <div class="form-group"><label class="form-label" for="input-codeforces">Codeforces Handle</label><input type="text" id="input-codeforces" class="form-control" placeholder="e.g. tourist"></div>
+                            <div class="form-group"><label class="form-label" for="input-codechef">CodeChef Handle</label><input type="text" id="input-codechef" class="form-control" placeholder="CodeChef handle"></div>
                         </div>
+                        <div class="form-row-2" style="margin-top: 0.5rem;">
+                            <div class="form-group"><label class="form-label" for="input-gfg">GeeksforGeeks Handle</label><input type="text" id="input-gfg" class="form-control" placeholder="GFG handle"></div>
+                            <div class="form-group"><label class="form-label" for="input-kaggle">Kaggle Handle</label><input type="text" id="input-kaggle" class="form-control" placeholder="Kaggle handle"></div>
+                        </div>
+                        <div id="telemetry-sync-status" style="font-size: 0.78rem; color: #475569; margin-top: 0.4rem;"></div>
                     </div>
 
-                    <!-- Section 5: Development Telemetry -->
+                    <!-- 6. Career Preferences & Optional Assessments -->
                     <div class="form-section-card">
-                        <div class="section-card-title">
-                            <i class="fa-solid fa-satellite-dish"></i>
-                            <span>5. Live Development Telemetry Profiles</span>
+                        <div class="section-card-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                            <div style="display: flex; align-items: center; gap: 0.6rem;"><i class="fa-solid fa-compass"></i><span>6. Career Preferences &amp; Optional Assessments</span></div>
+                            <button type="button" class="btn btn-outline btn-small" id="btn-skip-all-assessments"><i class="fa-solid fa-forward"></i> Skip Assessments</button>
                         </div>
-
-                        <div class="form-row-2">
-                            <div class="form-group">
-                                <label class="form-label" for="input-github">GitHub Profile URL</label>
-                                <input type="url" id="input-github" class="form-control" placeholder="https://github.com/rohanjha9260">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label" for="input-leetcode">LeetCode Profile URL</label>
-                                <input type="url" id="input-leetcode" class="form-control" placeholder="https://leetcode.com/u/rohanjha9260">
-                            </div>
+                        <div class="form-group" style="margin-bottom: 0.85rem;">
+                            <label class="form-label">Preferred Career Domains (Multi-select)</label>
+                            <div class="chip-select-grid" id="career-domains-grid"></div>
+                        </div>
+                        <div class="form-row-3">
+                            <div class="form-group"><label class="form-label" for="input-pref-role">Preferred Job Role <span class="optional-tag">Opt</span></label><input type="text" id="input-pref-role" class="form-control" placeholder="e.g. SDE / AI Engineer"></div>
+                            <div class="form-group"><label class="form-label" for="input-work-mode">Work Mode <span class="optional-tag">Opt</span></label><select id="input-work-mode" class="form-control"><option value="Hybrid">Hybrid</option><option value="Remote">Remote</option><option value="On-site">On-site</option></select></div>
+                            <div class="form-group"><label class="form-label" for="input-study-hours">Avg Daily Study Hours <span class="optional-tag">Opt</span></label><input type="number" step="0.5" min="0" max="24" id="input-study-hours" class="form-control" placeholder="e.g. 3.5"></div>
+                        </div>
+                        <div style="margin-top: 0.6rem; font-size: 0.78rem; color: #64748B;" id="assessments-summary-note">
+                            Optional assessments (Python, DSA, Aptitude, Communication) are not required and never block ML predictions.
                         </div>
                     </div>
 
-                    <!-- Actions Bar -->
                     <div class="form-actions-bar">
-                        <button type="button" class="btn btn-outline" id="btn-load-demo">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i>
-                            <span>Pre-fill Demo Data</span>
-                        </button>
-
-                        <button type="submit" class="btn btn-primary btn-large">
+                        <button type="submit" class="btn btn-primary btn-large" id="btn-submit-profile">
                             <i class="fa-solid fa-rocket"></i>
-                            <span>Run Dron AI Analysis &rarr;</span>
+                            <span>Save &amp; Run Dron AI Analysis &rarr;</span>
                         </button>
                     </div>
                 </form>
@@ -437,7 +280,7 @@
         </main>
     </div>
 
-    <!-- Scripts -->
     <script src="../js/app.js"></script>
+    <script src="../js/profile_intake.js"></script>
 </body>
 </html>
