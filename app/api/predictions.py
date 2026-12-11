@@ -72,3 +72,24 @@ def predict_placement():
         return jsonify({"error": "Internal server error"}), 500
 
     return jsonify(result), 200
+
+
+@predictions_bp.route("/history", methods=["GET"])
+@jwt_required()
+def get_my_prediction_history():
+    """Return prediction history strictly for the authenticated student."""
+    from app.models import MLPrediction
+
+    try:
+        student_id = int(get_jwt_identity())
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid token identity"}), 422
+
+    rows = (
+        MLPrediction.query
+        .filter_by(student_id=student_id)
+        .order_by(MLPrediction.created_at.desc(), MLPrediction.prediction_id.desc())
+        .limit(50)
+        .all()
+    )
+    return jsonify({"predictions": [r.to_dict() for r in rows]}), 200

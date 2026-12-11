@@ -13,6 +13,7 @@ Indexes:
     - uq_student_semester     : ensures a student has at most one record per semester
 """
 
+import json
 from datetime import datetime, timezone
 from app.extensions import db, UTCDateTime
 
@@ -47,6 +48,13 @@ class AcademicHistory(db.Model):
     # ── Academic Fields ────────────────────────────────────────────────────────
     semester = db.Column(db.Integer, nullable=False)          # e.g. 1 through 8
     cgpa = db.Column(db.Float, nullable=False)                # cumulative GPA
+    sgpa = db.Column(db.Float, nullable=True)                 # semester GPA
+    marks_pct = db.Column(db.Float, nullable=True)            # semester-wise marks %
+    subjects_json = db.Column(db.Text, nullable=True)         # JSON list of subject marks
+    tenth_pct = db.Column(db.Float, nullable=True)            # 10th board score %
+    twelfth_pct = db.Column(db.Float, nullable=True)          # 12th board score %
+    credits_completed = db.Column(db.Integer, nullable=True)
+    remarks = db.Column(db.String(500), nullable=True)
     attendance_pct = db.Column(db.Float, default=0.0)        # 0.0 – 100.0
     active_backlogs = db.Column(db.Integer, default=0)       # number of backlogs
 
@@ -54,6 +62,23 @@ class AcademicHistory(db.Model):
     created_at = db.Column(
         UTCDateTime, default=lambda: datetime.now(timezone.utc), nullable=False
     )
+    updated_at = db.Column(
+        UTCDateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=True,
+    )
+
+    @property
+    def subjects(self):
+        """Parse subjects_json into a Python list safely."""
+        if not self.subjects_json:
+            return []
+        try:
+            parsed = json.loads(self.subjects_json)
+            return parsed if isinstance(parsed, list) else []
+        except (ValueError, TypeError):
+            return []
 
     # ── Serialization ──────────────────────────────────────────────────────────
     def to_dict(self):
@@ -63,9 +88,17 @@ class AcademicHistory(db.Model):
             "student_id": self.student_id,
             "semester": self.semester,
             "cgpa": self.cgpa,
+            "sgpa": self.sgpa,
+            "marks_pct": self.marks_pct,
+            "subjects": self.subjects,
+            "tenth_pct": self.tenth_pct,
+            "twelfth_pct": self.twelfth_pct,
+            "credits_completed": self.credits_completed,
+            "remarks": self.remarks,
             "attendance_pct": self.attendance_pct,
             "active_backlogs": self.active_backlogs,
             "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
 
     def __repr__(self):

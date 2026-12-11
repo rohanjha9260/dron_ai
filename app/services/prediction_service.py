@@ -34,6 +34,32 @@ def get_readiness_tier(probability: float) -> str:
     return "High Risk / Action Required"
 
 
+def _build_improvement_suggestions(academic_data: Dict[str, Any], skill_data: Dict[str, Any]) -> list:
+    """Generate actionable improvement suggestions from a student's profile metrics."""
+    suggestions = []
+    if (academic_data.get("active_backlogs") or 0) > 0:
+        suggestions.append(f"Clear {academic_data['active_backlogs']} active academic backlog(s) as top priority for placement eligibility.")
+    if (academic_data.get("cgpa") or 0) < 7.5:
+        suggestions.append("Improve cumulative CGPA above 7.5 to qualify for Tier-1 recruitment shortlists.")
+    if (academic_data.get("attendance_pct") or 0) < 75.0:
+        suggestions.append("Raise class attendance above 75% to avoid academic eligibility holds.")
+    if (skill_data.get("dsa_score") or 0) < 70:
+        suggestions.append("Strengthen Data Structures & Algorithms through daily timed problem solving.")
+    if (skill_data.get("problems_solved") or 0) < 150:
+        suggestions.append("Solve at least 150+ LeetCode problems across Medium/Hard patterns.")
+    if (skill_data.get("total_commits") or 0) < 60:
+        suggestions.append("Maintain consistent GitHub commit activity and document capstone repositories.")
+    if (skill_data.get("project_count") or 0) < 3:
+        suggestions.append("Build and deploy at least 3 end-to-end software projects.")
+    if (skill_data.get("communication_score") or 0) < 70:
+        suggestions.append("Complete mock technical & HR interviews to raise communication readiness.")
+    if (skill_data.get("internship_exp") or 0) < 2:
+        suggestions.append("Target a software or domain internship to gain production engineering experience.")
+    if not suggestions:
+        suggestions.append("Maintain strong momentum with system design practice and mock interviews.")
+    return suggestions
+
+
 def predict_placement(student_id: int) -> Dict[str, Any]:
     """
     Run placement readiness prediction for a student.
@@ -143,11 +169,13 @@ def predict_placement(student_id: int) -> Dict[str, Any]:
     )
 
     # ── 8. Persist prediction audit row (with rollback on commit failure) ───────
+    improvement_suggestions = _build_improvement_suggestions(academic_data, skill_data)
     prediction_row = MLPrediction(
         student_id=student_id,
         placement_probability=placement_probability,
         readiness_tier=readiness_tier,
         feature_importance=json.dumps(feature_importance),
+        improvement_suggestions_json=json.dumps(improvement_suggestions),
     )
     db.session.add(prediction_row)
     try:
@@ -166,4 +194,5 @@ def predict_placement(student_id: int) -> Dict[str, Any]:
         "readiness_tier": readiness_tier,
         "feature_importance": feature_importance,
         "top_factors": top_factors,
+        "improvement_suggestions": improvement_suggestions,
     }

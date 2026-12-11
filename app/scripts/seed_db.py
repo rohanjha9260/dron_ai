@@ -9,6 +9,7 @@ Usage:
     python scripts/seed_db.py --reset  # Clears existing tables and re-seeds cleanly
 """
 
+import json
 import os
 import sys
 
@@ -18,7 +19,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from app import create_app
 from app.extensions import db
 from app.models import User, AcademicHistory, PlatformLink, SkillVector, MLPrediction
-from app.services.auth_service import hash_password
+from app.services.auth_service import hash_password, ensure_default_admin
+from app.services.admin_service import ensure_default_settings, run_student_assessment
 
 
 SAMPLE_STUDENTS = [
@@ -132,6 +134,8 @@ def seed(reset=False):
 
         print("Ensuring database tables exist...")
         db.create_all()
+        ensure_default_admin()
+        ensure_default_settings()
 
         seeded_count = 0
         seeded_emails = []
@@ -146,6 +150,8 @@ def seed(reset=False):
                 full_name=student_data["full_name"],
                 email=student_data["email"],
                 password_hash=hash_password(student_data["password"]),
+                role="student",
+                is_active=True,
                 cohort_year=student_data["cohort_year"],
                 academic_branch=student_data["academic_branch"],
             )
@@ -158,6 +164,10 @@ def seed(reset=False):
                     student_id=user.student_id,
                     semester=rec["semester"],
                     cgpa=rec["cgpa"],
+                    sgpa=rec.get("sgpa", rec["cgpa"]),
+                    marks_pct=rec.get("marks_pct", round(rec["cgpa"] * 9.5, 1)),
+                    tenth_pct=rec.get("tenth_pct", 88.0),
+                    twelfth_pct=rec.get("twelfth_pct", 86.0),
                     attendance_pct=rec["attendance_pct"],
                     active_backlogs=rec["active_backlogs"],
                 )
@@ -175,6 +185,8 @@ def seed(reset=False):
 
             # 4. Create Skill Vector
             sk = student_data["skills"]
+            tech_list = sk.get("technical_skills") or ["Python", "DSA", "SQL", "Git"]
+            certs_list = sk.get("certifications") or []
             vector = SkillVector(
                 student_id=user.student_id,
                 dsa_score=sk.get("dsa_score", 0.0),
@@ -187,12 +199,24 @@ def seed(reset=False):
                 project_count=sk.get("project_count", 0),
                 communication_score=sk.get("communication_score", 0.0),
                 internship_exp=sk.get("internship_exp", 0),
+                technical_skills_json=json.dumps(tech_list),
+                certifications_json=json.dumps(certs_list),
+                certifications_count=len(certs_list),
             )
             db.session.add(vector)
             seeded_count += 1
             seeded_emails.append(student_data["email"])
 
         db.session.commit()
+
+        # Run initial ML assessments for seeded students that lack predictions
+        for student in User.query.filter_by(role="student").all():
+            if not student.predictions and student.academic_records and student.skill_vector:
+                try:
+                    run_student_assessment(student.student_id)
+                except Exception as exc:
+                    print(f"Skipping initial assessment for {student.email}: {exc}")
+
         print(f"Sample data seeded successfully! ({seeded_count} new accounts added)")
         if seeded_emails:
             print("\nNewly Created Demo Accounts:")

@@ -7,6 +7,7 @@ Handles:
     - Academic history management
 """
 
+import json
 from typing import Optional, Dict, Any
 from app.extensions import db
 from app.models import User, AcademicHistory, PlatformLink, SkillVector
@@ -147,6 +148,62 @@ def update_student_profile(student_id: int, data: Dict[str, Any]) -> Dict[str, A
                 if backlogs < 0:
                     raise ValueError("active_backlogs cannot be negative")
 
+            # Optional extended academic fields (SGPA, marks %, 10th/12th, subjects, credits, remarks)
+            sgpa = None
+            if "sgpa" in rec and rec["sgpa"] is not None:
+                try:
+                    sgpa = float(rec["sgpa"])
+                except (ValueError, TypeError):
+                    raise ValueError(f"Invalid sgpa for semester {sem}")
+                if sgpa < 0.0 or sgpa > 10.0:
+                    raise ValueError("sgpa must be between 0.0 and 10.0")
+
+            marks_pct = None
+            if "marks_pct" in rec and rec["marks_pct"] is not None:
+                try:
+                    marks_pct = float(rec["marks_pct"])
+                except (ValueError, TypeError):
+                    raise ValueError(f"Invalid marks_pct for semester {sem}")
+                if marks_pct < 0.0 or marks_pct > 100.0:
+                    raise ValueError("marks_pct must be between 0.0 and 100.0")
+
+            tenth_pct = None
+            if "tenth_pct" in rec and rec["tenth_pct"] is not None:
+                try:
+                    tenth_pct = float(rec["tenth_pct"])
+                except (ValueError, TypeError):
+                    raise ValueError("Invalid tenth_pct")
+                if tenth_pct < 0.0 or tenth_pct > 100.0:
+                    raise ValueError("tenth_pct must be between 0.0 and 100.0")
+
+            twelfth_pct = None
+            if "twelfth_pct" in rec and rec["twelfth_pct"] is not None:
+                try:
+                    twelfth_pct = float(rec["twelfth_pct"])
+                except (ValueError, TypeError):
+                    raise ValueError("Invalid twelfth_pct")
+                if twelfth_pct < 0.0 or twelfth_pct > 100.0:
+                    raise ValueError("twelfth_pct must be between 0.0 and 100.0")
+
+            credits_completed = None
+            if "credits_completed" in rec and rec["credits_completed"] is not None:
+                try:
+                    credits_completed = int(rec["credits_completed"])
+                except (ValueError, TypeError):
+                    raise ValueError("Invalid credits_completed")
+                if credits_completed < 0:
+                    raise ValueError("credits_completed cannot be negative")
+
+            subjects_json = None
+            if "subjects" in rec and rec["subjects"] is not None:
+                if not isinstance(rec["subjects"], list):
+                    raise ValueError("subjects must be a list")
+                subjects_json = json.dumps(rec["subjects"])
+
+            remarks = None
+            if "remarks" in rec and rec["remarks"] is not None:
+                remarks = str(rec["remarks"]).strip()[:500]
+
             # Upsert into database
             existing = AcademicHistory.query.filter_by(
                 student_id=student_id, semester=sem
@@ -159,6 +216,20 @@ def update_student_profile(student_id: int, data: Dict[str, Any]) -> Dict[str, A
                     existing.attendance_pct = attendance
                 if backlogs is not None:
                     existing.active_backlogs = backlogs
+                if sgpa is not None:
+                    existing.sgpa = sgpa
+                if marks_pct is not None:
+                    existing.marks_pct = marks_pct
+                if tenth_pct is not None:
+                    existing.tenth_pct = tenth_pct
+                if twelfth_pct is not None:
+                    existing.twelfth_pct = twelfth_pct
+                if credits_completed is not None:
+                    existing.credits_completed = credits_completed
+                if subjects_json is not None:
+                    existing.subjects_json = subjects_json
+                if remarks is not None:
+                    existing.remarks = remarks
             else:
                 if cgpa is None:
                     raise ValueError(f"cgpa is required for new academic record of semester {sem}")
@@ -166,6 +237,13 @@ def update_student_profile(student_id: int, data: Dict[str, Any]) -> Dict[str, A
                     student_id=student_id,
                     semester=sem,
                     cgpa=cgpa,
+                    sgpa=sgpa,
+                    marks_pct=marks_pct,
+                    subjects_json=subjects_json,
+                    tenth_pct=tenth_pct,
+                    twelfth_pct=twelfth_pct,
+                    credits_completed=credits_completed,
+                    remarks=remarks,
                     attendance_pct=attendance if attendance is not None else 0.0,
                     active_backlogs=backlogs if backlogs is not None else 0,
                 )
@@ -242,9 +320,14 @@ def update_student_profile(student_id: int, data: Dict[str, Any]) -> Dict[str, A
 
         count_fields = [
             "total_commits",
+            "github_repos",
             "problems_solved",
+            "leetcode_easy",
+            "leetcode_medium",
+            "leetcode_hard",
             "project_count",
             "internship_exp",
+            "certifications_count",
         ]
         for field in count_fields:
             if field in skill_data and skill_data[field] is not None:
@@ -264,6 +347,19 @@ def update_student_profile(student_id: int, data: Dict[str, Any]) -> Dict[str, A
             if val < 0.0:
                 raise ValueError("contest_rating cannot be negative")
             sv.contest_rating = val
+
+        if "technical_skills" in skill_data and skill_data["technical_skills"] is not None:
+            if not isinstance(skill_data["technical_skills"], list):
+                raise ValueError("technical_skills must be a list")
+            cleaned_skills = [str(s).strip() for s in skill_data["technical_skills"] if str(s).strip()]
+            sv.technical_skills_json = json.dumps(cleaned_skills)
+
+        if "certifications" in skill_data and skill_data["certifications"] is not None:
+            if not isinstance(skill_data["certifications"], list):
+                raise ValueError("certifications must be a list")
+            sv.certifications_json = json.dumps(skill_data["certifications"])
+            if "certifications_count" not in skill_data:
+                sv.certifications_count = len(skill_data["certifications"])
 
     db.session.commit()
     return get_student_profile(student_id)
