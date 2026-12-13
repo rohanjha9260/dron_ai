@@ -2105,6 +2105,7 @@ document.addEventListener("DOMContentLoaded", () => {
         initInputPage();
     } else if (document.getElementById("academicTrajectoryChart")) {
         initDashboardPage();
+        loadStudentAnnouncements();
     }
 
     if (document.getElementById("academicRegressionChart")) {
@@ -2123,3 +2124,42 @@ document.addEventListener("DOMContentLoaded", () => {
         initRoadmapPage();
     }
 });
+
+async function loadStudentAnnouncements() {
+    const banner = document.getElementById("student-announcements-banner");
+    const listEl = document.getElementById("student-announcements-list");
+    if (!banner || !listEl) return;
+
+    const token = localStorage.getItem("dron_token") || localStorage.getItem("access_token") || "";
+    if (!token) return;
+
+    const apiBase = window.location.origin.includes("5000") ? "" : "http://127.0.0.1:5000";
+    try {
+        const res = await fetch(`${apiBase}/api/users/announcements`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const items = data.announcements || [];
+        if (!items.length) return;
+
+        const esc = (s) => String(s ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+
+        listEl.innerHTML = items.map((a) => `
+            <div style="background:#FFFFFF; border:1px solid #D1FAE5; border-radius:8px; padding:10px 12px; font-size:0.85rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <strong style="color:#111827;">${esc(a.title)}</strong>
+                    <span style="font-size:0.72rem; font-weight:600; color:#15803D; background:#DCFCE7; padding:2px 8px; border-radius:999px;">${esc(a.priority || "info")}</span>
+                </div>
+                <p style="margin:4px 0 0; color:#475569;">${esc(a.message)}</p>
+            </div>
+        `).join("");
+        banner.style.display = "block";
+    } catch {
+        // Silently ignore if backend is unreachable
+    }
+}
