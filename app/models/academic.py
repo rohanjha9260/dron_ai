@@ -13,6 +13,7 @@ Indexes:
     - uq_student_semester     : ensures a student has at most one record per semester
 """
 
+import json
 from datetime import datetime, timezone
 from app.extensions import db, UTCDateTime
 
@@ -47,8 +48,22 @@ class AcademicHistory(db.Model):
     # ── Academic Fields ────────────────────────────────────────────────────────
     semester = db.Column(db.Integer, nullable=False)          # e.g. 1 through 8
     cgpa = db.Column(db.Float, nullable=False)                # cumulative GPA
+    sgpa = db.Column(db.Float, nullable=True)                 # semester GPA
+    marks_pct = db.Column(db.Float, nullable=True)            # percentage marks
     attendance_pct = db.Column(db.Float, default=0.0)        # 0.0 – 100.0
     active_backlogs = db.Column(db.Integer, default=0)       # number of backlogs
+    subjects_json = db.Column(db.Text, default="[]")
+
+    @property
+    def subjects(self):
+        try:
+            return json.loads(self.subjects_json or "[]")
+        except (TypeError, ValueError):
+            return []
+
+    @subjects.setter
+    def subjects(self, value):
+        self.subjects_json = json.dumps(value or [])
 
     # ── Timestamps ─────────────────────────────────────────────────────────────
     created_at = db.Column(
@@ -63,8 +78,11 @@ class AcademicHistory(db.Model):
             "student_id": self.student_id,
             "semester": self.semester,
             "cgpa": self.cgpa,
+            "sgpa": self.sgpa,
+            "marks_pct": self.marks_pct,
             "attendance_pct": self.attendance_pct,
             "active_backlogs": self.active_backlogs,
+            "subjects": self.subjects,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 

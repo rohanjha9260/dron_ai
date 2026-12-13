@@ -34,6 +34,32 @@ def get_readiness_tier(probability: float) -> str:
     return "High Risk / Action Required"
 
 
+def _build_improvement_suggestions(academic_data: Dict[str, Any], skill_data: Dict[str, Any]) -> list:
+    """Generate actionable improvement suggestions from a student's profile metrics."""
+    suggestions = []
+    if (academic_data.get("active_backlogs") or 0) > 0:
+        suggestions.append(f"Clear {academic_data['active_backlogs']} active academic backlog(s) as top priority for placement eligibility.")
+    if (academic_data.get("cgpa") or 0) < 7.5:
+        suggestions.append("Improve cumulative CGPA above 7.5 to qualify for Tier-1 recruitment shortlists.")
+    if (academic_data.get("attendance_pct") or 0) < 75.0:
+        suggestions.append("Raise class attendance above 75% to avoid academic eligibility holds.")
+    if (skill_data.get("dsa_score") or 0) < 70:
+        suggestions.append("Strengthen Data Structures & Algorithms through daily timed problem solving.")
+    if (skill_data.get("problems_solved") or 0) < 150:
+        suggestions.append("Solve at least 150+ LeetCode problems across Medium/Hard patterns.")
+    if (skill_data.get("total_commits") or 0) < 60:
+        suggestions.append("Maintain consistent GitHub commit activity and document capstone repositories.")
+    if (skill_data.get("project_count") or 0) < 3:
+        suggestions.append("Build and deploy at least 3 end-to-end software projects.")
+    if (skill_data.get("communication_score") or 0) < 70:
+        suggestions.append("Complete mock technical & HR interviews to raise communication readiness.")
+    if (skill_data.get("internship_exp") or 0) < 2:
+        suggestions.append("Target a software or domain internship to gain production engineering experience.")
+    if not suggestions:
+        suggestions.append("Maintain strong momentum with system design practice and mock interviews.")
+    return suggestions
+
+
 def predict_placement(student_id: int) -> Dict[str, Any]:
     """
     Run placement readiness prediction for a student.

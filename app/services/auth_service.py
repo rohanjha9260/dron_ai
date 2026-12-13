@@ -107,11 +107,12 @@ def register_student(data: dict) -> dict:
 
     return {
         "student_id": user.student_id,
+        "role": user.role or "student",
         "message": "Registration successful",
     }
 
 
-def authenticate_student(email: str, password: str) -> dict:
+def authenticate_student(email: str, password: str, require_admin: bool = False) -> dict:
     """
     Authenticate a student and issue a JWT access token.
 
@@ -139,13 +140,86 @@ def authenticate_student(email: str, password: str) -> dict:
     if not verify_password(password, user.password_hash):
         raise ValueError("invalid_credentials")
 
+    if not user.is_active:
+        raise PermissionError("account_deactivated")
+
+    user_role = (user.role or "student").lower()
+    if require_admin and user_role != "admin":
+        raise PermissionError("admin_required")
+
     # 3. Issue JWT — flask-jwt-extended >= 4.x requires identity to be a string
-    access_token = create_access_token(identity=str(user.student_id))
+    access_token = create_access_token(
+        identity=str(user.student_id),
+        additional_claims={"role": user_role},
+    )
 
     return {
         "access_token": access_token,
         "student_id": user.student_id,
+        "role": user.role or "student",
+        "full_name": user.full_name,
+        "email": user.email,
     }
+
+
+def create_admin_user(data: dict) -> dict:
+    """Create a new admin user account."""
+    required = ("email", "password", "full_name")
+    missing = [f for f in required if not data.get(f)]
+    if missing:
+        raise ValueError("missing_fields")
+
+    email = data["email"].strip().lower()
+    if User.query.filter_by(email=email).first():
+        raise ValueError("email_taken")
+
+    admin = User(
+        full_name=data["full_name"].strip(),
+        email=email,
+        password_hash=hash_password(data["password"]),
+        role="admin",
+        is_active=True,
+        academic_branch=data.get("academic_branch") or "Administration",
+    )
+    db.session.add(admin)
+    db.session.commit()
+    return admin.to_dict()
+
+
+def ensure_default_admin() -> None:
+    """Ensure at least one admin account exists in development when configured."""
+    import os
+    import logging
+    logger = logging.getLogger(__name__)
+
+    if User.query.filter_by(role="admin").first():
+        return
+
+    env = os.getenv("FLASK_ENV", "development").strip().lower()
+    admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    admin_password = os.getenv("ADMIN_PASSWORD", "")
+
+    if not admin_email or not admin_password:
+        if env != "development":
+            logger.warning("Skipping default admin creation in '%s' environment.", env)
+            return
+        admin_email = admin_email or "admin@dron.ai"
+        admin_password = admin_password or "Admin@123"
+
+    if User.query.filter_by(email=admin_email).first():
+        logger.warning("Cannot auto-provision default admin: email '%s' already exists.", admin_email)
+        return
+
+    admin = User(
+        full_name=os.getenv("ADMIN_NAME", "System Administrator").strip(),
+        email=admin_email,
+        password_hash=hash_password(admin_password),
+        role="admin",
+        is_active=True,
+        academic_branch="Administration",
+    )
+    db.session.add(admin)
+    db.session.commit()
 
 
 def get_or_create_guest_student() -> dict:

@@ -61,8 +61,20 @@ def create_app(config_name="development"):
             PlatformLink,
             SkillVector,
             MLPrediction,
+            PlatformSetting,
+            MentorNote,
+            AdminAuditLog,
+            Announcement,
+            ensure_schema_columns,
         )
         db.create_all()
+        ensure_schema_columns(db)
+
+        if not app.config.get("TESTING"):
+            from app.services.auth_service import ensure_default_admin
+            from app.services.admin_service import ensure_default_settings
+            ensure_default_admin()
+            ensure_default_settings()
 
     return app
 
@@ -75,6 +87,7 @@ def _register_blueprints(app):
     from app.api.predictions import predictions_bp
     from app.api.career import career_bp
     from app.api.roadmap import roadmap_bp
+    from app.api.admin import admin_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(users_bp, url_prefix="/api/users")
@@ -82,6 +95,7 @@ def _register_blueprints(app):
     app.register_blueprint(predictions_bp, url_prefix="/api/predictions")
     app.register_blueprint(career_bp, url_prefix="/api/career")
     app.register_blueprint(roadmap_bp, url_prefix="/api/roadmap")
+    app.register_blueprint(admin_bp, url_prefix="/api/admin")
 
 
 def _register_health_endpoint(app):

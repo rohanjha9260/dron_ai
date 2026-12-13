@@ -89,3 +89,11 @@ def update_profile():
         ),
         200,
     )
+
+
+@users_bp.route("/announcements", methods=["GET"])
+@jwt_required()
+def get_active_announcements():
+    """Return active placement & deadline announcements for logged-in students."""
+    from app.services import admin_service
+    return jsonify({"announcements": admin_service.list_announcements(active_only=True)}), 200
