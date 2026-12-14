@@ -162,7 +162,12 @@ def _fetch_leetcode_stats_uncached(
             logger.warning(f"LeetCode API returned status {r1.status_code} for user: {username}")
             return result, False
 
-        data = r1.json().get("data", {})
+        r1_json = r1.json()
+        if not isinstance(r1_json, dict) or r1_json.get("errors"):
+            logger.warning(f"LeetCode GraphQL error for user: {username}")
+            return result, False
+
+        data = r1_json.get("data") or {}
         matched_user = data.get("matchedUser")
 
         if matched_user is None:
@@ -195,16 +200,24 @@ def _fetch_leetcode_stats_uncached(
         }
         r2 = http.post(LEETCODE_GRAPHQL_URL, json=payload2, headers=headers, timeout=10)
 
-        if r2.status_code == 200:
-            contest_data = r2.json().get("data", {})
-            contest_info = contest_data.get("userContestRanking")
+        if r2.status_code != 200:
+            logger.warning(f"LeetCode contest API returned status {r2.status_code} for user: {username}")
+            return result, False
 
-            if contest_info:
-                result["contest_rating"] = contest_info.get("rating", 0.0)
-                if contest_info.get("globalRanking"):
-                    result["ranking"] = contest_info.get("globalRanking", 0)
-                result["attended_contests"] = contest_info.get("attendedContestsCount", 0)
-                result["top_percentage"] = contest_info.get("topPercentage", 0.0)
+        r2_json = r2.json()
+        if not isinstance(r2_json, dict) or r2_json.get("errors"):
+            logger.warning(f"LeetCode contest GraphQL error for user: {username}")
+            return result, False
+
+        contest_data = r2_json.get("data") or {}
+        contest_info = contest_data.get("userContestRanking")
+
+        if contest_info:
+            result["contest_rating"] = contest_info.get("rating", 0.0)
+            if contest_info.get("globalRanking"):
+                result["ranking"] = contest_info.get("globalRanking", 0)
+            result["attended_contests"] = contest_info.get("attendedContestsCount", 0)
+            result["top_percentage"] = contest_info.get("topPercentage", 0.0)
 
         return result, True
 

@@ -56,10 +56,14 @@ def _fetch_private_telemetry_graphql(
     username: str,
     headers: dict,
     session: Optional[requests.Session] = None,
-) -> dict:
+) -> tuple:
     """
     If authenticated with a PAT, query GitHub GraphQL API for the user's
     contribution calendar.
+
+    Returns (data, ok). An intentional no-PAT skip returns ({}, True) so the
+    REST result remains cacheable; an authenticated GraphQL failure returns
+    ({}, False) so undercounted telemetry is not cached.
 
     Visibility semantics:
     - If the authenticated viewer matches the queried username, totalContributions
@@ -70,7 +74,7 @@ def _fetch_private_telemetry_graphql(
       by the user via profile settings). It does not expose hidden private activity.
     """
     if "Authorization" not in headers:
-        return {}
+        return {}, True
 
     query = """
     query($login: String!) {
@@ -97,30 +101,38 @@ def _fetch_private_telemetry_graphql(
             headers=headers,
             timeout=8,
         )
-        if resp.status_code == 200:
-            res_data = resp.json().get("data", {})
-            user_data = res_data.get("user")
-            viewer_data = res_data.get("viewer")
+        if resp.status_code != 200:
+            logger.warning(f"GitHub GraphQL returned {resp.status_code} for {username}")
+            return {}, False
 
-            result = {}
-            if user_data:
-                calendar = user_data.get("contributionsCollection", {}).get("contributionCalendar", {})
-                result["total_contributions"] = calendar.get("totalContributions")
+        payload = resp.json()
+        if not isinstance(payload, dict) or payload.get("errors"):
+            logger.warning(f"GitHub GraphQL returned errors for {username}")
+            return {}, False
 
-            is_own_account = bool(
-                viewer_data
-                and viewer_data.get("login", "").lower() == (username or "").lower()
-            )
-            result["is_own_account"] = is_own_account
-            result["contributions_visibility"] = "authenticated_owner" if is_own_account else "public_or_opted_in"
+        res_data = payload.get("data") or {}
+        user_data = res_data.get("user")
+        viewer_data = res_data.get("viewer")
 
-            if is_own_account and viewer_data:
-                result["private_repos"] = viewer_data.get("repositories", {}).get("totalCount", 0)
+        result = {}
+        if user_data:
+            calendar = user_data.get("contributionsCollection", {}).get("contributionCalendar", {})
+            result["total_contributions"] = calendar.get("totalContributions")
 
-            return result
+        is_own_account = bool(
+            viewer_data
+            and viewer_data.get("login", "").lower() == (username or "").lower()
+        )
+        result["is_own_account"] = is_own_account
+        result["contributions_visibility"] = "authenticated_owner" if is_own_account else "public_or_opted_in"
+
+        if is_own_account and viewer_data:
+            result["private_repos"] = viewer_data.get("repositories", {}).get("totalCount", 0)
+
+        return result, True
     except Exception as e:
-        logger.debug(f"GraphQL contribution telemetry fetch skipped: {e}")
-    return {}
+        logger.debug(f"GraphQL contribution telemetry fetch failed: {e}")
+        return {}, False
 
 
 def fetch_github_stats(username: str) -> dict:
@@ -260,6 +272,7 @@ def _fetch_github_stats_uncached(
 
         one_year_ago = (datetime.now(timezone.utc) - timedelta(days=365)).isoformat().replace("+00:00", "Z")
 
+        secondary_failed = False
         checked = 0
         for repo in repos:
             if repo.get("fork"):
@@ -284,11 +297,15 @@ def _fetch_github_stats_uncached(
                 c_resp = http.get(commits_url, headers=headers, timeout=5)
                 if c_resp.status_code == 200:
                     commits_count += len(c_resp.json())
+                else:
+                    secondary_failed = True
             except requests.RequestException:
-                pass  # skip this repo if commit fetch fails (rate limit, timeout)
+                secondary_failed = True  # skip this repo but mark result uncacheable
 
         # 4. If authenticated with PAT, query GraphQL contribution calendar and private repo counts
-        graphql_data = _fetch_private_telemetry_graphql(username, headers, session=http)
+        graphql_data, graphql_ok = _fetch_private_telemetry_graphql(username, headers, session=http)
+        if not graphql_ok:
+            secondary_failed = True
         result["total_commits"] = commits_count
 
         if graphql_data.get("total_contributions") is not None:
@@ -305,7 +322,7 @@ def _fetch_github_stats_uncached(
         if lang_counter:
             result["top_language"] = lang_counter.most_common(1)[0][0]
 
-        return result, True
+        return result, not secondary_failed
 
     except requests.RequestException as e:
         logger.error(f"Error fetching GitHub stats for {username}: {e}")
