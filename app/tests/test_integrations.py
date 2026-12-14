@@ -31,12 +31,15 @@ class TestGitHubFetcher:
             {"name": "repo2", "fork": False, "language": "C++"},
         ]
 
-        mock_commits_resp = MagicMock()
-        mock_commits_resp.status_code = 200
-        mock_commits_resp.json.return_value = [{"sha": "123"}, {"sha": "456"}]
+        mock_events_resp = MagicMock()
+        mock_events_resp.status_code = 200
+        mock_events_resp.json.return_value = [
+            {"type": "PushEvent", "payload": {"commits": [{"sha": "123"}, {"sha": "456"}]}},
+            {"type": "PushEvent", "payload": {"commits": [{"sha": "789"}, {"sha": "abc"}]}},
+        ]
 
         with patch("requests.get") as mock_get:
-            mock_get.side_effect = [mock_user_resp, mock_repos_resp, mock_commits_resp, mock_commits_resp]
+            mock_get.side_effect = [mock_user_resp, mock_repos_resp, mock_events_resp]
             stats = fetch_github_stats("test_dev_user_mock")
 
             assert isinstance(stats, dict)
@@ -74,6 +77,43 @@ class TestGitHubFetcher:
 
             assert stats["total_repos"] == 0
             assert stats["total_commits"] == 0
+
+    def test_rate_limit_does_not_poison_cache(self):
+        """Verify that a 403/429 failure does not get cached in lru_cache."""
+        fetch_github_stats.cache_clear()
+
+        mock_403_resp = MagicMock()
+        mock_403_resp.status_code = 403
+
+        mock_user_resp = MagicMock()
+        mock_user_resp.status_code = 200
+        mock_user_resp.json.return_value = {"public_repos": 3}
+
+        mock_repos_resp = MagicMock()
+        mock_repos_resp.status_code = 200
+        mock_repos_resp.json.return_value = [{"name": "repo1", "fork": False, "language": "Python"}]
+
+        mock_events_resp = MagicMock()
+        mock_events_resp.status_code = 200
+        mock_events_resp.json.return_value = [
+            {"type": "PushEvent", "payload": {"commits": [{"sha": "123"}]}}
+        ]
+
+        with patch("requests.get") as mock_get:
+            # First attempt hits rate limit
+            mock_get.return_value = mock_403_resp
+            stats1 = fetch_github_stats("sample_student")
+            assert stats1["total_commits"] == 0
+            # Cache size should be 0 because failed calls should not be cached
+            assert fetch_github_stats.cache_info().currsize == 0
+
+            # Second attempt succeeds when rate limit resets, without calling cache_clear()
+            mock_get.side_effect = [mock_user_resp, mock_repos_resp, mock_events_resp]
+            stats2 = fetch_github_stats("sample_student")
+            assert stats2["total_repos"] == 3
+            assert stats2["total_commits"] == 1
+            assert stats2["languages"] == ["Python"]
+            assert fetch_github_stats.cache_info().currsize == 1
 
 
 class TestLeetCodeFetcher:
