@@ -70,6 +70,7 @@ def fetch_and_update_metrics(
 
         total_commits = github_stats.get("total_commits", 0)
         skill_vector.total_commits = total_commits
+        skill_vector.github_repos = github_stats.get("total_repos", 0)
 
         result["github"] = {
             "total_commits": total_commits,
@@ -95,6 +96,9 @@ def fetch_and_update_metrics(
 
         problems_solved = leetcode_stats.get("problems_solved", 0)
         skill_vector.problems_solved = problems_solved
+        skill_vector.leetcode_easy = leetcode_stats.get("easy_solved", 0)
+        skill_vector.leetcode_medium = leetcode_stats.get("medium_solved", 0)
+        skill_vector.leetcode_hard = leetcode_stats.get("hard_solved", 0)
 
         contest_rating = leetcode_stats.get("contest_rating", 0.0)
         if contest_rating and contest_rating > 0.0:

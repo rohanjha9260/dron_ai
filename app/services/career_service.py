@@ -15,6 +15,7 @@ from typing import Dict, Any
 from app.extensions import db
 from app.models import User, SkillVector, MLPrediction
 from ml_engine.model_loader import get_career_recommender
+from ml_engine import gap_analyzer, roadmap_generator
 
 logger = logging.getLogger(__name__)
 
@@ -80,10 +81,33 @@ def recommend_careers(student_id: int, top_k: int = 5) -> Dict[str, Any]:
         recommendations[0]["match_pct"] if recommendations else 0.0,
     )
 
-    # ── 6. Persist career matches in ml_predictions (audit trail) ──────────────
+    # ── 6. Compute skill gaps & improvement suggestions for top match ──────────
+    top_career = recommendations[0]["career"] if recommendations else None
+    skill_gaps = []
+    improvement_suggestions = []
+    if top_career:
+        try:
+            career_vec = recommender.get_career_vector(top_career)
+            skill_gaps = gap_analyzer.analyze_gaps(
+                student_vector=student_vec,
+                career_vector=career_vec,
+            )
+            plan = roadmap_generator.generate_plan(skill_gaps=skill_gaps, max_phases=4)
+            improvement_suggestions = [
+                f"{phase.get('title')}: {phase.get('milestone')}"
+                for phase in plan
+                if phase.get("title")
+            ]
+        except Exception as exc:
+            logger.debug("Optional gap calculation skipped for %s: %s", top_career, exc)
+
+    # ── 7. Persist career matches in ml_predictions (audit trail) ──────────────
     prediction_row = MLPrediction(
         student_id=student_id,
+        target_career_path=top_career,
         career_matches_json=json.dumps(recommendations),
+        skill_gaps_json=json.dumps(skill_gaps),
+        improvement_suggestions_json=json.dumps(improvement_suggestions),
     )
     db.session.add(prediction_row)
     try:
@@ -96,8 +120,11 @@ def recommend_careers(student_id: int, top_k: int = 5) -> Dict[str, Any]:
         )
         raise
 
-    # ── 7. Return response payload ─────────────────────────────────────────────
+    # ── 8. Return response payload ─────────────────────────────────────────────
     return {
         "prediction_id": prediction_row.prediction_id,
         "recommendations": recommendations,
+        "target_career": top_career,
+        "skill_gaps": skill_gaps,
+        "improvement_suggestions": improvement_suggestions,
     }

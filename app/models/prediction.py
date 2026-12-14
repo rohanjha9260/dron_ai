@@ -56,6 +56,8 @@ class MLPrediction(db.Model):
     # Student's selected career target and its detailed roadmap (JSON string).
     target_career_path = db.Column(db.String(200), nullable=True)
     roadmap_json = db.Column(db.Text, nullable=True)
+    skill_gaps_json = db.Column(db.Text, nullable=True)
+    improvement_suggestions_json = db.Column(db.Text, nullable=True)
 
     # ── Timestamps ─────────────────────────────────────────────────────────────
     created_at = db.Column(
@@ -84,6 +86,20 @@ class MLPrediction(db.Model):
             return json.loads(self.roadmap_json)
         return None
 
+    @property
+    def skill_gaps(self):
+        """Return skill_gaps_json as a parsed Python list (or None)."""
+        if self.skill_gaps_json:
+            return json.loads(self.skill_gaps_json)
+        return None
+
+    @property
+    def improvement_suggestions(self):
+        """Return improvement_suggestions_json as a parsed Python list (or None)."""
+        if self.improvement_suggestions_json:
+            return json.loads(self.improvement_suggestions_json)
+        return None
+
     # ── Serialization ──────────────────────────────────────────────────────────
     def to_dict(self):
         """
@@ -102,6 +118,8 @@ class MLPrediction(db.Model):
             "career_matches": self.career_matches,
             "target_career_path": self.target_career_path,
             "roadmap": self.roadmap,
+            "skill_gaps": self.skill_gaps,
+            "improvement_suggestions": self.improvement_suggestions,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 

@@ -20,6 +20,7 @@ Schema:
     updated_at
 """
 
+import json
 from datetime import datetime, timezone
 from app.extensions import db, UTCDateTime
 
@@ -46,13 +47,20 @@ class SkillVector(db.Model):
 
     # ── Platform Metrics (extracted from GitHub / LeetCode) ───────────────────
     total_commits = db.Column(db.Integer, default=0)      # GitHub commit count
+    github_repos = db.Column(db.Integer, default=0, server_default="0")
     problems_solved = db.Column(db.Integer, default=0)   # LeetCode problems solved
+    leetcode_easy = db.Column(db.Integer, default=0, server_default="0")
+    leetcode_medium = db.Column(db.Integer, default=0, server_default="0")
+    leetcode_hard = db.Column(db.Integer, default=0, server_default="0")
     contest_rating = db.Column(db.Float, default=0.0)    # LeetCode contest rating
 
-    # ── Soft Skills & Experience ───────────────────────────────────────────────
+    # ── Soft Skills, Experience & Credentials ──────────────────────────────────
     project_count = db.Column(db.Integer, default=0)      # number of projects
     communication_score = db.Column(db.Float, default=0.0)
     internship_exp = db.Column(db.Integer, default=0)    # internship duration in months
+    technical_skills_json = db.Column(db.Text, nullable=True)  # JSON list of technical skills
+    certifications_json = db.Column(db.Text, nullable=True)    # JSON list of certifications
+    certifications_count = db.Column(db.Integer, default=0, server_default="0")
 
     # ── Timestamps ─────────────────────────────────────────────────────────────
     updated_at = db.Column(
@@ -61,6 +69,28 @@ class SkillVector(db.Model):
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+    @property
+    def technical_skills(self):
+        """Parse technical_skills_json into a Python list safely."""
+        if not self.technical_skills_json:
+            return []
+        try:
+            parsed = json.loads(self.technical_skills_json)
+            return parsed if isinstance(parsed, list) else []
+        except (ValueError, TypeError):
+            return []
+
+    @property
+    def certifications(self):
+        """Parse certifications_json into a Python list safely."""
+        if not self.certifications_json:
+            return []
+        try:
+            parsed = json.loads(self.certifications_json)
+            return parsed if isinstance(parsed, list) else []
+        except (ValueError, TypeError):
+            return []
 
     # ── Serialization ──────────────────────────────────────────────────────────
     def to_dict(self):
@@ -72,11 +102,18 @@ class SkillVector(db.Model):
             "cpp_prof": self.cpp_prof,
             "aiml_knowledge": self.aiml_knowledge,
             "total_commits": self.total_commits,
+            "github_repos": self.github_repos or 0,
             "problems_solved": self.problems_solved,
+            "leetcode_easy": self.leetcode_easy or 0,
+            "leetcode_medium": self.leetcode_medium or 0,
+            "leetcode_hard": self.leetcode_hard or 0,
             "contest_rating": self.contest_rating,
             "project_count": self.project_count,
             "communication_score": self.communication_score,
             "internship_exp": self.internship_exp,
+            "technical_skills": self.technical_skills,
+            "certifications": self.certifications,
+            "certifications_count": self.certifications_count or len(self.certifications),
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
 
