@@ -430,6 +430,31 @@ class AuthService:
         )
         await self.db.commit()
 
+    async def _consume_valid_token(
+        self,
+        *,
+        raw_token: str,
+        purpose: str,
+        error_message: str,
+        require_active: bool = False,
+    ) -> tuple[User, datetime]:
+        """Validate, load user, and atomically consume a single-use verification/reset token."""
+        record = await self.auth.get_verification_token(
+            token_hash=hash_token(raw_token),
+            purpose=purpose,
+        )
+        now = datetime.now(UTC)
+        if record is None or record.used_at is not None or _ensure_utc(record.expires_at) <= now:
+            raise AppError(status_code=status.HTTP_400_BAD_REQUEST, message=error_message)
+
+        user = await self.users.get_by_id(record.user_id)
+        if user is None or (require_active and not user.is_active):
+            raise AppError(status_code=status.HTTP_404_NOT_FOUND, message="Account not found")
+
+        if not await self.auth.consume_verification_token(token_id=record.id, used_at=now):
+            raise AppError(status_code=status.HTTP_400_BAD_REQUEST, message=error_message)
+        return user, now
+
     async def verify_email(
         self,
         raw_token: str,
@@ -438,33 +463,11 @@ class AuthService:
         user_agent: str | None = None,
     ) -> None:
         """Validate single-use email verification token and mark user verified."""
-        record = await self.auth.get_verification_token(
-            token_hash=hash_token(raw_token),
+        user, _ = await self._consume_valid_token(
+            raw_token=raw_token,
             purpose="email_verify",
+            error_message="Invalid or expired verification token",
         )
-        now = datetime.now(UTC)
-        if (
-            record is None
-            or record.used_at is not None
-            or _ensure_utc(record.expires_at) <= now
-        ):
-            raise AppError(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                message="Invalid or expired verification token",
-            )
-
-        user = await self.users.get_by_id(record.user_id)
-        if user is None:
-            raise AppError(status_code=status.HTTP_404_NOT_FOUND, message="Account not found")
-
-        consumed = await self.auth.consume_verification_token(
-            token_id=record.id, used_at=now
-        )
-        if not consumed:
-            raise AppError(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                message="Invalid or expired verification token",
-            )
         user.is_verified = True
         await self.auth.record_audit(
             action="auth.email_verified",
@@ -551,33 +554,12 @@ class AuthService:
         user_agent: str | None = None,
     ) -> None:
         """Reset password with Argon2id and revoke every existing refresh session."""
-        record = await self.auth.get_verification_token(
-            token_hash=hash_token(raw_token),
+        user, _ = await self._consume_valid_token(
+            raw_token=raw_token,
             purpose="password_reset",
+            error_message="Invalid or expired password reset token",
+            require_active=True,
         )
-        now = datetime.now(UTC)
-        if (
-            record is None
-            or record.used_at is not None
-            or _ensure_utc(record.expires_at) <= now
-        ):
-            raise AppError(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                message="Invalid or expired password reset token",
-            )
-
-        user = await self.users.get_by_id(record.user_id)
-        if user is None or not user.is_active:
-            raise AppError(status_code=status.HTTP_404_NOT_FOUND, message="Account not found")
-
-        consumed = await self.auth.consume_verification_token(
-            token_id=record.id, used_at=now
-        )
-        if not consumed:
-            raise AppError(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                message="Invalid or expired password reset token",
-            )
         user.password_hash = hash_password(new_password)
         await self.auth.revoke_all_user_sessions(user.id)
         await self.auth.record_audit(

@@ -65,13 +65,15 @@ class CacheClient:
         return parsed if isinstance(parsed, dict) else None
 
     async def set_json(self, key: str, value: dict[str, Any], ttl_seconds: int = 300) -> None:
-        """Store a JSON dict with TTL in Redis and local memory fallback."""
+        """Store a JSON dict with TTL in Redis, falling back to local memory on Redis errors."""
         serialized = json.dumps(value, default=str)
-        self._prune_memory()
-        self._memory[key] = (time.monotonic() + max(1, ttl_seconds), serialized)
+        ttl = max(1, ttl_seconds)
         try:
-            await self._get_redis().setex(key, max(1, ttl_seconds), serialized)
+            await self._get_redis().setex(key, ttl, serialized)
+            self._memory.pop(key, None)
         except Exception as exc:
+            self._prune_memory()
+            self._memory[key] = (time.monotonic() + ttl, serialized)
             logger.debug("Redis cache set failed for %s, kept in-memory fallback: %s", key, exc)
 
     async def delete(self, key: str) -> None:
