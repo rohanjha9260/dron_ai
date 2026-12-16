@@ -4,7 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
-import { BookOpen, GitBranch, Sparkles } from "lucide-react";
+import {
+  BarChart3,
+  BookOpen,
+  Brain,
+  Compass,
+  Eye,
+  EyeOff,
+  GitBranch,
+  Lock,
+  Mail,
+  Target,
+  User,
+} from "lucide-react";
 import { API_BASE_URL, api } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
 
@@ -21,12 +33,20 @@ const registerSchema = z.object({
   academic_branch: z.string().max(100).optional(),
 });
 
+const FEATURES = [
+  { label: "Academic Prediction", icon: BarChart3 },
+  { label: "Placement Readiness", icon: Target },
+  { label: "Career Recommendation", icon: Compass },
+  { label: "Personalized Roadmap", icon: BookOpen },
+];
+
 export default function LoginPage() {
   const router = useRouter();
   const setUser = useAuthStore((s) => s.setUser);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -71,218 +91,255 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-100/50 text-slate-900 flex items-center justify-center px-[5%] py-8">
-      {/* Outer Book Cover Frame */}
-      <div className="w-full max-w-5xl rounded-3xl bg-emerald-900/10 p-2 sm:p-3 shadow-2xl border border-emerald-200">
-        {/* Open Two-Page Book Spread */}
-        <div className="relative grid grid-cols-1 md:grid-cols-2 rounded-2xl bg-white overflow-hidden border border-emerald-200">
-          {/* Center Book Spine Shadow (Desktop) */}
-          <div
-            aria-hidden="true"
-            className="hidden md:block pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-8 bg-gradient-to-r from-transparent via-emerald-950/10 to-transparent z-10"
-          />
-
-          {/* Left Book Page: Embossed Crest, Ledger Intro & Bookmark Tabs */}
-          <div className="relative p-6 sm:p-10 bg-gradient-to-br from-emerald-50/90 via-white to-emerald-50/40 border-b md:border-b-0 md:border-r border-emerald-200 flex flex-col justify-between">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-gradient-to-br from-emerald-50 via-white to-emerald-100/60 text-slate-900">
+      {/* Left Hero Panel */}
+      <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-gradient-to-b from-[#063B23] via-[#084629] to-[#0B5532] text-white p-10 xl:p-12">
+        <div>
+          <Link href="/" className="inline-flex items-center gap-3">
+            <span className="h-10 w-10 rounded-xl bg-emerald-400 flex items-center justify-center shadow-sm">
+              <Brain className="h-5 w-5 text-emerald-950" />
+            </span>
             <div>
-              <div className="flex items-center justify-between">
-                <Link
-                  href="/"
-                  className="inline-flex items-center gap-2 text-emerald-800 font-semibold"
-                >
-                  <span className="h-8 w-8 rounded-lg bg-emerald-100 border border-emerald-300 flex items-center justify-center">
-                    <BookOpen className="h-4 w-4 text-emerald-700" />
-                  </span>
-                  <span>Dron-AI</span>
-                </Link>
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">
-                  <Sparkles className="h-3 w-3" /> Career Ledger
+              <div className="text-lg font-bold leading-tight">
+                Dron <span className="text-emerald-400">AI</span>
+              </div>
+              <div className="text-[10px] tracking-[0.18em] uppercase text-emerald-200/80">
+                Career Intelligence
+              </div>
+            </div>
+          </Link>
+
+          <h1 className="mt-12 text-4xl font-extrabold leading-tight tracking-tight">
+            Your
+            <br />
+            Career Journey
+            <br />
+            in <span className="text-emerald-400">One Place</span>
+          </h1>
+          <p className="mt-4 text-sm text-emerald-100/85 max-w-xs leading-relaxed">
+            AI-powered career guidance for engineering students.
+          </p>
+
+          <ul className="mt-8 space-y-4">
+            {FEATURES.map(({ label, icon: Icon }) => (
+              <li key={label} className="flex items-center gap-3.5 text-sm font-medium text-emerald-50">
+                <span className="h-8 w-8 rounded-lg bg-emerald-400/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                  <Icon className="h-4 w-4" />
                 </span>
-              </div>
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-              <div className="mt-8 rounded-xl border border-emerald-200/80 bg-white/80 p-5 shadow-sm">
-                <p className="text-xs font-mono uppercase tracking-widest text-emerald-700">
-                  {mode === "login" ? "Chapter I · Return" : "Chapter II · Enrollment"}
-                </p>
-                <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                  {mode === "login" ? "Welcome back, Scholar" : "Start Your Career Ledger"}
-                </h1>
-                <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                  Open your personalized placement notebook. Your academic records, GitHub
-                  telemetry, and ML readiness scores stay synced via HttpOnly cookies.
-                </p>
-              </div>
-            </div>
+        <p className="text-xs text-emerald-200/70">Dron-AI Student Career Intelligence</p>
+      </aside>
 
-            <div className="mt-8 space-y-4">
-              <div className="flex rounded-xl bg-emerald-100/70 p-1 border border-emerald-200">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => {
-                    setMode("login");
-                    setError(null);
-                  }}
-                  className={`flex-1 py-2 text-sm rounded-lg font-medium transition-all disabled:opacity-50 ${
-                    mode === "login"
-                      ? "bg-emerald-600 text-white shadow-sm"
-                      : "text-slate-700 hover:text-emerald-900"
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => {
-                    setMode("register");
-                    setError(null);
-                  }}
-                  className={`flex-1 py-2 text-sm rounded-lg font-medium transition-all disabled:opacity-50 ${
-                    mode === "register"
-                      ? "bg-emerald-600 text-white shadow-sm"
-                      : "text-slate-700 hover:text-emerald-900"
-                  }`}
-                >
-                  Register
-                </button>
+      {/* Right Auth Card Panel */}
+      <main className="lg:col-span-7 flex items-center justify-center px-4 py-10 sm:px-8">
+        <div className="w-full max-w-md rounded-2xl bg-white p-7 sm:p-9 shadow-xl border border-emerald-100">
+          <div className="flex flex-col items-center text-center mb-6">
+            <Link href="/" className="inline-flex items-center gap-2.5 mb-4">
+              <span className="h-9 w-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm">
+                <Brain className="h-5 w-5" />
+              </span>
+              <div className="text-left">
+                <div className="text-base font-bold leading-tight text-slate-900">
+                  Dron <span className="text-emerald-600">AI</span>
+                </div>
+                <div className="text-[9px] tracking-[0.16em] uppercase text-slate-500">
+                  Career Intelligence
+                </div>
               </div>
-              <p className="text-[11px] font-mono text-slate-400">Page 01 · Dron-AI Edition</p>
-            </div>
+            </Link>
+
+            <h2 className="text-2xl font-bold text-slate-900">
+              {mode === "login" ? "Welcome Back" : "Create student account"}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {mode === "login"
+                ? "Login to your Dron AI account"
+                : "Start your Dron AI career profile"}
+            </p>
           </div>
 
-          {/* Right Book Page: Active Auth Form */}
-          <div className="p-6 sm:p-10 bg-white flex flex-col justify-between">
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="flex rounded-xl bg-emerald-50 p-1 border border-emerald-200 mb-5">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setMode("login");
+                setError(null);
+              }}
+              className={`flex-1 py-1.5 text-xs rounded-lg font-semibold transition-all disabled:opacity-50 ${
+                mode === "login"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-slate-700 hover:text-emerald-900"
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setMode("register");
+                setError(null);
+              }}
+              className={`flex-1 py-1.5 text-xs rounded-lg font-semibold transition-all disabled:opacity-50 ${
+                mode === "register"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "text-slate-700 hover:text-emerald-900"
+              }`}
+            >
+              Register
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "register" && (
+              <>
+                <div>
+                  <label htmlFor="full-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Full Name
+                  </label>
+                  <div className="relative">
+                    <User className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="full-name"
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Rohan Jha"
+                      className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="cohort-year" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Cohort Year
+                    </label>
+                    <input
+                      id="cohort-year"
+                      type="number"
+                      min={1990}
+                      max={2100}
+                      value={cohortYear}
+                      onChange={(e) => setCohortYear(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="academic-branch" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Branch
+                    </label>
+                    <input
+                      id="academic-branch"
+                      type="text"
+                      value={branch}
+                      onChange={(e) => setBranch(e.target.value)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
             <div>
-              <div className="flex items-center justify-between mb-5">
-                <h2 className="text-lg font-semibold text-slate-900">
-                  {mode === "login" ? "Sign in to your account" : "Create student account"}
-                </h2>
-                <span className="text-[11px] font-mono text-slate-400">Page 02</span>
+              <label htmlFor="email-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Email / College ID
+              </label>
+              <div className="relative">
+                <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="email-input"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@university.edu"
+                  className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
               </div>
+            </div>
 
-              {error && (
-                <div
-                  role="alert"
-                  className="mb-4 rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"
-                >
-                  {error}
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {mode === "register" && (
-                  <>
-                    <div>
-                      <label
-                        htmlFor="login-full-name"
-                        className="block text-xs font-medium text-slate-700 mb-1"
-                      >
-                        Full Name
-                      </label>
-                      <input
-                        id="login-full-name"
-                        type="text"
-                        required
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="Aarav Sharma"
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label
-                          htmlFor="login-cohort"
-                          className="block text-xs font-medium text-slate-700 mb-1"
-                        >
-                          Cohort
-                        </label>
-                        <input
-                          id="login-cohort"
-                          type="number"
-                          value={cohortYear}
-                          onChange={(e) => setCohortYear(e.target.value)}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="login-branch"
-                          className="block text-xs font-medium text-slate-700 mb-1"
-                        >
-                          Branch
-                        </label>
-                        <input
-                          id="login-branch"
-                          type="text"
-                          value={branch}
-                          onChange={(e) => setBranch(e.target.value)}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
-                        />
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                <div>
-                  <label
-                    htmlFor="login-email"
-                    className="block text-xs font-medium text-slate-700 mb-1"
-                  >
-                    Email
-                  </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="student@university.edu"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="login-password"
-                    className="block text-xs font-medium text-slate-700 mb-1"
-                  >
-                    Password
-                  </label>
-                  <input
-                    id="login-password"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-
+            <div>
+              <label htmlFor="password-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="password-input"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-lg border border-slate-300 bg-white pl-9 pr-10 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
                 <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-sm font-medium text-white shadow-sm transition-colors"
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                 >
-                  {submitting ? "Submitting..." : mode === "login" ? "Sign In" : "Create Account"}
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
-              </form>
+              </div>
             </div>
 
-            <div className="mt-6 pt-5 border-t border-emerald-100">
-              <a
-                href={`${API_BASE_URL}/auth/github/login`}
-                className="w-full inline-flex items-center justify-center gap-2 py-2 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-sm text-emerald-900"
-              >
-                <GitBranch className="h-4 w-4" />
-                Continue with GitHub OAuth
-              </a>
-            </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              aria-label={mode === "login" ? "Sign In" : "Create Account"}
+              className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-sm font-semibold text-white transition-colors shadow-sm"
+            >
+              {submitting
+                ? "Please wait..."
+                : mode === "login"
+                  ? "Login →"
+                  : "Create Account →"}
+            </button>
+          </form>
+
+          <p className="mt-5 text-center text-xs text-slate-600">
+            {mode === "login" ? "Don't have an account? " : "Already have an account? "}
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setMode(mode === "login" ? "register" : "login");
+                setError(null);
+              }}
+              className="font-semibold text-emerald-600 hover:text-emerald-700 underline disabled:opacity-50"
+            >
+              {mode === "login" ? "Sign Up" : "Sign In"}
+            </button>
+          </p>
+
+          <div className="mt-5 pt-4 border-t border-emerald-100">
+            <a
+              href={`${API_BASE_URL}/auth/github/login`}
+              className="w-full inline-flex items-center justify-center gap-2 py-2 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-xs font-medium text-emerald-900"
+            >
+              <GitBranch className="h-4 w-4" />
+              Continue with GitHub OAuth
+            </a>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
