@@ -1,5 +1,194 @@
 @import "tailwindcss";
 
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 5s ease-in-out infinite;
+}
+
+/* ── Global Black & Dark-Green Theme (html.dark) ──────────────────────────── */
+html.dark,
+html.dark body {
+  background-color: #000000;
+  color: #ecfdf5;
+  color-scheme: dark;
+}
+
+/* Main page & container backgrounds -> true black */
+html.dark .bg-white,
+html.dark .bg-white\/90,
+html.dark .bg-white\/80 {
+  background-color: #070a08 !important;
+}
+
+html.dark main.bg-white {
+  background-color: #000000 !important;
+}
+
+html.dark .bg-emerald-50\/70,
+html.dark .bg-emerald-50\/95,
+html.dark .bg-emerald-50\/60,
+html.dark .bg-emerald-50\/50,
+html.dark .bg-emerald-50\/40,
+html.dark .bg-emerald-50 {
+  background-color: #060907 !important;
+}
+
+html.dark .bg-emerald-100,
+html.dark .bg-emerald-100\/80,
+html.dark .bg-emerald-100\/70,
+html.dark .bg-emerald-100\/60 {
+  background-color: #0b2416 !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #0a0f0c !important;
+}
+
+html.dark .bg-gradient-to-b,
+html.dark .bg-gradient-to-br {
+  --tw-gradient-from: #000000 !important;
+  --tw-gradient-via: #030705 !important;
+  --tw-gradient-to: #000000 !important;
+}
+
+/* Crisp dark-green borders so every card, section, and input stands out */
+html.dark .border-emerald-100,
+html.dark .border-emerald-200,
+html.dark .border-emerald-200\/80,
+html.dark .border-slate-200,
+html.dark .border-slate-300 {
+  border-color: #164e2e !important;
+}
+
+html.dark .border-emerald-300 {
+  border-color: #15803d !important;
+}
+
+/* Readable typography across headings, body copy, and muted labels */
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f0fdf4 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-emerald-950,
+html.dark .text-emerald-900,
+html.dark .text-emerald-800 {
+  color: #d1fae5 !important;
+}
+
+html.dark .text-emerald-700,
+html.dark .text-emerald-600 {
+  color: #4ade80 !important;
+}
+
+/* Primary & Secondary Buttons */
+html.dark .bg-emerald-600 {
+  background-color: #16a34a !important;
+  color: #ffffff !important;
+}
+
+html.dark .bg-emerald-600:hover,
+html.dark .hover\:bg-emerald-500:hover {
+  background-color: #22c55e !important;
+  color: #022c22 !important;
+}
+
+html.dark .hover\:bg-emerald-100:hover,
+html.dark .hover\:bg-emerald-100\/60:hover {
+  background-color: #143624 !important;
+  color: #ecfdf5 !important;
+}
+
+html.dark .hover\:border-emerald-300:hover {
+  border-color: #22c55e !important;
+}
+
+html.dark .group:hover .group-hover\:bg-emerald-600 {
+  background-color: #16a34a !important;
+}
+
+html.dark .group:hover .group-hover\:text-white {
+  color: #ffffff !important;
+}
+
+/* Form inputs, selects, textareas */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #06100a !important;
+  color: #f0fdf4 !important;
+  border-color: #166534 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Alert & status banners */
+html.dark .bg-red-50 {
+  background-color: rgba(127, 29, 29, 0.35) !important;
+}
+html.dark .text-red-700 {
+  color: #fca5a5 !important;
+}
+html.dark .border-red-300 {
+  border-color: #991b1b !important;
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(120, 53, 15, 0.35) !important;
+}
+html.dark .text-amber-800,
+html.dark .text-amber-700 {
+  color: #fde68a !important;
+}
+
+/* Recharts dark-mode legibility */
+html.dark .recharts-text,
+html.dark .recharts-cartesian-axis-tick-value {
+  fill: #cbd5e1 !important;
+}
+html.dark .recharts-cartesian-grid line,
+html.dark .recharts-polar-grid-angle line,
+html.dark .recharts-polar-grid-concentric path {
+  stroke: #14532d !important;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #0f172a;

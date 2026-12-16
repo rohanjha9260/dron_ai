@@ -14,11 +14,14 @@ import {
   GitBranch,
   Lock,
   Mail,
+  Moon,
+  Sun,
   Target,
   User,
 } from "lucide-react";
 import { API_BASE_URL, api } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
+import { useTheme } from "@/lib/theme";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
@@ -43,6 +46,7 @@ const FEATURES = [
 export default function LoginPage() {
   const router = useRouter();
   const setUser = useAuthStore((s) => s.setUser);
+  const { dark, toggleTheme } = useTheme();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -136,7 +140,15 @@ export default function LoginPage() {
       </aside>
 
       {/* Right Auth Card Panel */}
-      <main className="lg:col-span-7 flex items-center justify-center px-4 py-10 sm:px-8">
+      <main className="lg:col-span-7 relative flex items-center justify-center px-4 py-10 sm:px-8">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+          className="absolute top-4 right-4 p-2 rounded-lg border border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100 transition-colors"
+        >
+          {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
         <div className="w-full max-w-md rounded-2xl bg-white p-7 sm:p-9 shadow-xl border border-emerald-100">
           <div className="flex flex-col items-center text-center mb-6">
             <Link href="/" className="inline-flex items-center gap-2.5 mb-4">
@@ -258,7 +270,7 @@ export default function LoginPage() {
 
             <div>
               <label htmlFor="email-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Email / College ID
+                Email
               </label>
               <div className="relative">
                 <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
