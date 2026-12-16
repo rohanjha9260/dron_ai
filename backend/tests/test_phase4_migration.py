@@ -58,7 +58,7 @@ def test_sqlite_migration_dry_run_rolls_back(tmp_path: Path) -> None:
     Base.metadata.create_all(engine)
     SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
-    source_dbs = [REPO_ROOT / "app" / "instance" / "dron_ai.db"]
+    source_dbs = [REPO_ROOT / "instance" / "dron_ai.db"]
     with SessionLocal() as session:
         stats = migrate_sqlite_to_target(source_dbs, session, dry_run=True)
         assert stats.users_created > 0

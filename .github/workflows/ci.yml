@@ -55,12 +55,13 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -f requirements-optional.txt ]; then pip install -r requirements-optional.txt; fi
-          pip install flake8 pytest
+          pip install -e "./backend[dev]"
+          pip install flake8
 
       - name: Lint backend code
-        run: flake8 app/ ml_engine/ --count --select=E9,F63,F7,F82 --show-source --statistics
+        run: flake8 backend/app/ ml_engine/ --count --select=E9,F63,F7,F82 --show-source --statistics
 
       - name: Run Pytest
-        run: pytest app/tests/ ml_engine/tests/
+        run: |
+          pytest ml_engine/tests/
+          cd backend && pytest tests/

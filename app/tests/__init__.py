@@ -1,3 +1,0 @@
-"""
-Dron-AI Test Suite
-"""
