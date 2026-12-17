@@ -169,11 +169,13 @@ def predict_placement(student_id: int) -> Dict[str, Any]:
     )
 
     # ── 8. Persist prediction audit row (with rollback on commit failure) ───────
+    improvement_suggestions = _build_improvement_suggestions(academic_data, skill_data)
     prediction_row = MLPrediction(
         student_id=student_id,
         placement_probability=placement_probability,
         readiness_tier=readiness_tier,
         feature_importance=json.dumps(feature_importance),
+        improvement_suggestions_json=json.dumps(improvement_suggestions),
     )
     db.session.add(prediction_row)
     try:
@@ -192,4 +194,5 @@ def predict_placement(student_id: int) -> Dict[str, Any]:
         "readiness_tier": readiness_tier,
         "feature_importance": feature_importance,
         "top_factors": top_factors,
+        "improvement_suggestions": improvement_suggestions,
     }

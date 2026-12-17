@@ -1,4 +1,5 @@
-# Dron AI ? Complete Parameters & UI Features Master Catalog
+
+.# Dron AI ? Complete Parameters & UI Features Master Catalog
 
 > **Reference Document**: This catalog provides a complete, exhaustive breakdown of **Every Single Parameter** (mathematical, database, API, ML model, environment) and **Every Single UI Feature** (screens, widgets, cards, inputs, buttons, visualizations) in the **Dron AI** platform.
 
@@ -13,7 +14,7 @@ The predictive and recommendation core of Dron AI relies on an ordered 13-dimens
 $$\mathbf{X} = [x_0, x_1, x_2, \dots, x_{12}]$$
 
 | Index | Technical Key | Data Type | Physical Range | Bounds Clamped | Default | Source | Semantic Meaning |
-|:---:|:---|:---:|:---:|:---:|:---:|:---|:---|
+| :---: | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
 | **0** | `cgpa` | `float` | 0.0 ? 10.0 | `[0.0, 10.0]` | `0.0` | `academic_history.cgpa` | Cumulative Grade Point Average across all completed university semesters. |
 | **1** | `attendance_pct` | `float` | 0.0 ? 100.0 | `[0.0, 100.0]` | `0.0` | `academic_history.attendance_pct` | Overall class and laboratory attendance percentage. |
 | **2** | `active_backlogs` | `int` | 0 ? 20+ | `[0, None]` | `0` | `academic_history.active_backlogs` | Count of currently unresolved subject failures / backlogs. |
@@ -33,7 +34,9 @@ $$\mathbf{X} = [x_0, x_1, x_2, \dots, x_{12}]$$
 ## 2. Database Schema Parameters (SQLAlchemy Entities)
 
 ### Table 1: `users_master`
+
 *Primary identity and authentication table.*
+
 - `student_id` (`Integer`, PK, Auto-increment): Unique numerical identifier for each student.
 - `full_name` (`String(150)`, Not Null): Student's full registered name.
 - `email` (`String(255)`, Not Null, Unique, Indexed): University or personal email used for authentication.
@@ -44,7 +47,9 @@ $$\mathbf{X} = [x_0, x_1, x_2, \dots, x_{12}]$$
 - `updated_at` (`DateTime`, Default `utcnow`, OnUpdate `utcnow`): Last profile modification timestamp.
 
 ### Table 2: `academic_history`
+
 *Semester-by-semester academic progression records.*
+
 - `record_id` (`Integer`, PK, Auto-increment): Unique primary key for each academic entry.
 - `student_id` (`Integer`, FK `users_master.student_id`, Not Null, Indexed, OnDelete `CASCADE`): Associated student.
 - `semester` (`Integer`, Not Null): Semester number (1 to 8).
@@ -55,7 +60,9 @@ $$\mathbf{X} = [x_0, x_1, x_2, \dots, x_{12}]$$
 - *Table Constraint*: `UniqueConstraint('student_id', 'semester')` ? prevents duplicate entries for the same semester.
 
 ### Table 3: `platform_links`
+
 *External developer platform handles used for live data synchronization.*
+
 - `link_id` (`Integer`, PK, Auto-increment): Primary key.
 - `student_id` (`Integer`, FK `users_master.student_id`, Not Null, Unique, OnDelete `CASCADE`): Strictly enforces 1-to-1 relationship with `users_master`.
 - `github_username` (`String(255)`, Nullable): GitHub profile username.
@@ -64,7 +71,9 @@ $$\mathbf{X} = [x_0, x_1, x_2, \dots, x_{12}]$$
 - `last_synced` (`DateTime`, Nullable): Timestamp of the last successful live external API fetch.
 
 ### Table 4: `skill_vectors`
+
 *Quantitative 10-dimensional skill metrics. Uses Shared PK/FK pattern.*
+
 - `student_id` (`Integer`, PK & FK `users_master.student_id`, OnDelete `CASCADE`): Shared PK/FK enforces strict 1:1 extension without duplicate overhead.
 - `dsa_score` (`Float`, Default `0.0`): Data Structures & Algorithms proficiency (0.0?100.0).
 - `python_prof` (`Float`, Default `0.0`): Python proficiency (0.0?100.0).
@@ -79,7 +88,9 @@ $$\mathbf{X} = [x_0, x_1, x_2, \dots, x_{12}]$$
 - `updated_at` (`DateTime`, Default `utcnow`, OnUpdate `utcnow`): Last modification timestamp.
 
 ### Table 5: `ml_predictions`
+
 *Audit log and cache of inference results.*
+
 - `prediction_id` (`Integer`, PK, Auto-increment): Unique prediction transaction ID.
 - `student_id` (`Integer`, FK `users_master.student_id`, Not Null, Indexed, OnDelete `CASCADE`): Associated student.
 - `placement_probability` (`Float`, Nullable): Computed placement probability score ($0.0 \le P \le 1.0$).
@@ -95,6 +106,7 @@ $$\mathbf{X} = [x_0, x_1, x_2, \dots, x_{12}]$$
 ## 3. Machine Learning Model Hyperparameters & Thresholds
 
 ### 3.1 XGBoost Classifier Parameters
+
 - **Algorithm**: `xgboost.XGBClassifier`
 - **Objective**: `binary:logistic`
 - **Number of Estimators (`n_estimators`)**: `100`
@@ -104,21 +116,23 @@ $$\mathbf{X} = [x_0, x_1, x_2, \dots, x_{12}]$$
 - **Column Sample Ratio (`colsample_bytree`)**: `0.8`
 - **Evaluation Metric (`eval_metric`)**: `logloss`
 - **Random State (`random_state`)**: `42`
-- **Inference Time SLA**: $< 5	ext{ms}$ (Typical $< 2	ext{ms}$)
+- **Inference Time SLA**: $< 5 ext{ms}$ (Typical $< 2 ext{ms}$)
 
 ### 3.2 Placement Readiness Tier Thresholds
+
 | Probability Range | Readiness Tier | UI Badge Color | Guidance Meaning |
-|:---:|:---|:---:|:---|
+| :---: | :--- | :---: | :--- |
 | $P \ge 0.80$ | **Highly Prepared** | Emerald Green (`var(--status-success)`) | Tier-1 product company readiness; strong algorithmic & project track record. |
 | $0.60 \le P < 0.80$ | **Prepared** | Neon Cyan (`var(--accent-cyan)`) | Tier-2 IT & product company ready; minor gaps in advanced algorithms or system design. |
 | $0.40 \le P < 0.60$ | **Needs Improvement** | Amber Warning (`var(--status-warning)`) | Vulnerable to campus elimination rounds; active remediation required. |
 | $P < 0.40$ | **High Risk / Action Required** | Rose Red (`var(--status-danger)`) | Critical deficiencies in DSA, academics, or backlogs; intensive sprint mandated. |
 
 ### 3.3 Target Career Benchmark Vectors (10-Dimensional)
+
 The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
 
 | Feature Dimension | Software Engineer | Data Analyst | ML Engineer | Web Developer | DevOps Engineer | Cloud Architect | Cybersecurity Analyst |
-|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `dsa_score` | **90** | 50 | 75 | 55 | 50 | 45 | **80** |
 | `python_prof` | 80 | **85** | **90** | 70 | 75 | 70 | 75 |
 | `cpp_prof` | 70 | 30 | 60 | 30 | 40 | 35 | **85** |
@@ -135,6 +149,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
 ## 4. REST API Request & Response Parameters
 
 ### `POST /api/auth/register`
+
 - **Request Body**:
   - `full_name` (`string`, required): Student name (1?150 chars).
   - `email` (`string`, required): Valid email address.
@@ -146,6 +161,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
   - `user` (`object`): `{ student_id, full_name, email, cohort_year, academic_branch }`.
 
 ### `POST /api/auth/login`
+
 - **Request Body**:
   - `email` (`string`, required): Registered email.
   - `password` (`string`, required): Account password.
@@ -154,6 +170,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
   - `user` (`object`): User profile object.
 
 ### `POST /api/auth/guest`
+
 - **Request Body**: None (Empty).
 - **Success Response (200 OK)**:
   - `token` (`string`): Guest JWT token tied to demo account (`rohan@dron.ai`).
@@ -161,6 +178,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
   - `is_guest` (`boolean`): `true`.
 
 ### `GET /api/users/profile`
+
 - **Headers**: `Authorization: Bearer <token>`
 - **Success Response (200 OK)**:
   - `user`: Identity details (`student_id`, `full_name`, `email`, etc.).
@@ -169,6 +187,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
   - `skill_vector`: Quantitative metrics (`dsa_score`, `python_prof`, `total_commits`, etc.).
 
 ### `PUT /api/users/profile`
+
 - **Request Body**:
   - `full_name` (`string`, optional)
   - `cohort_year` (`integer`, optional)
@@ -179,6 +198,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
 - **Success Response (200 OK)**: Updated complete profile object.
 
 ### `POST /api/metrics/fetch`
+
 - **Request Body**:
   - `github_username` (`string`, optional)
   - `leetcode_username` (`string`, optional)
@@ -187,6 +207,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
   - `synced`: `true`.
 
 ### `POST /api/predictions/placement`
+
 - **Request Body**: None (Evaluates active profile).
 - **Success Response (200 OK)**:
   - `placement_probability` (`float`): Probability score between 0.0 and 1.0.
@@ -196,6 +217,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
   - `top_factors` (`array[string]`): Top 3 driving features.
 
 ### `POST /api/career/recommend`
+
 - **Request Body**: None (Evaluates active student vector).
 - **Success Response (200 OK)**:
   - `recommendations` (`array`): Ranked list of careers:
@@ -205,6 +227,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
     - `description` (`string`): Description of role.
 
 ### `POST /api/roadmap/generate`
+
 - **Request Body**:
   - `career` (`string`, optional): Selected role name (defaults to "Software Engineer").
 - **Success Response (200 OK)**:
@@ -221,11 +244,11 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
 ## 5. Environment & Configuration Parameters
 
 | Parameter Name | Default in `config.py` | Description |
-|:---|:---|:---|
+| :--- | :--- | :--- |
 | `SECRET_KEY` | `"dev-fallback-secret-key"` | Flask session signing key. Must be overridden in production. |
 | `DATABASE_URL` | `"sqlite:///app/instance/dron_ai.db"` | SQLAlchemy connection URI (supports SQLite or MySQL). |
 | `JWT_SECRET_KEY` | `"jwt-fallback-secret"` | Symmetric key used to sign and verify HMAC-SHA256 JWT tokens. |
-| `JWT_ACCESS_TOKEN_EXPIRES`| `3600` (1 hour) | Token validity lifetime in seconds. |
+| `JWT_ACCESS_TOKEN_EXPIRES` | `3600` (1 hour) | Token validity lifetime in seconds. |
 | `GITHUB_PAT` | `""` (Empty string) | Optional GitHub Personal Access Token to increase rate limit from 60 to 5000 req/hr. |
 | `ML_MODEL_DIR` | `ml_engine/saved_models` | Absolute directory path where `.pkl` and `.sha256` files reside. |
 | `FLASK_ENV` | `"development"` | Active runtime environment (`development`, `testing`, `production`). |
@@ -237,6 +260,7 @@ The 7 predefined career vectors in `ml_engine/data/career_vectors.json`:
 ## 1. Global Design System & Common UI Components
 
 The Dron AI frontend employs a modern, dark-mode, glassmorphism design system inspired by leading developer platforms:
+
 - **Palette**: Deep Navy Canvas (`#0b0f19`), Card Surfaces (`#111827`), Subtle Borders (`#1f2937`), Accent Orange (`#ff7a00`), Neon Cyan (`#00f0ff`), Purple Focus (`#8b5cf6`), Emerald Success (`#10b981`), Amber Warning (`#f59e0b`), Rose Danger (`#f43f5e`).
 - **Typography**: Clean sans-serif headings and body text (`Outfit`, `Inter`) paired with `JetBrains Mono` for code snippets and metric percentages.
 - **Glassmorphic Cards**: Semi-transparent backdrops (`backdrop-filter: blur(12px)`) with subtle gradient borders.
@@ -248,6 +272,7 @@ The Dron AI frontend employs a modern, dark-mode, glassmorphism design system in
 ## 2. Screen-by-Screen UI Feature Breakdown
 
 ### Screen 1: `index.html` (Unified Master Intelligence Dashboard)
+
 *The central single-page executive control center containing the full 5-stage progression pipeline:*
 
 1. **Top Header & Student Welcome Bar**:
@@ -295,6 +320,7 @@ The Dron AI frontend employs a modern, dark-mode, glassmorphism design system in
 ---
 
 ### Screen 2: `login.html` (Student Authentication Screen)
+
 - **Branded Header**: Dron AI logo icon with subtitle *"Career Intelligence & Placement Platform"*.
 - **Email Input Field**: With mail icon, placeholder `student@university.edu`, and regex email validation.
 - **Password Input Field**: With lock icon and *"Show/Hide Password"* eye toggle button.
@@ -306,6 +332,7 @@ The Dron AI frontend employs a modern, dark-mode, glassmorphism design system in
 ---
 
 ### Screen 3: `register.html` (Student Onboarding Screen)
+
 - **Full Name Input**: Validates name presence.
 - **University Email Input**: Checks uniqueness via backend API.
 - **Password & Confirm Password Inputs**: Client-side match verification and minimum 6-character length enforcement.
@@ -317,6 +344,7 @@ The Dron AI frontend employs a modern, dark-mode, glassmorphism design system in
 ---
 
 ### Screen 4: `profile.html` (Dedicated Profile & Academic History Page)
+
 - **Student Profile Overview Card**: Displays student avatar initials, registered email, department, and cohort year.
 - **Semester Progression Data Table**:
   - Displays historical records for Semesters 1 through 8.
@@ -335,6 +363,7 @@ The Dron AI frontend employs a modern, dark-mode, glassmorphism design system in
 ---
 
 ### Screen 5: `career.html` (Dedicated Career Matching Hub)
+
 - **Hero Methodology Banner**: Explains mathematical cosine vector comparison against industry roles.
 - **Target Role Filter Buttons**: Filter by all roles, software engineering, data & AI, or systems & security.
 - **Comprehensive Career Match Cards** (7 roles):
@@ -347,6 +376,7 @@ The Dron AI frontend employs a modern, dark-mode, glassmorphism design system in
 ---
 
 ### Screen 6: `predictions.html` (Dedicated Placement Analytics Page)
+
 - **High-Impact Placement Readiness Gauge**:
   - Central 240px radial gauge with animated stroke and glowing gradient.
   - Large percentage readout (e.g. `84.2%`).
@@ -361,6 +391,7 @@ The Dron AI frontend employs a modern, dark-mode, glassmorphism design system in
 ---
 
 ### Screen 7: `roadmap.html` (Skill-Gap Remediation & Phased Roadmap Page)
+
 - **Vector Gap Analyzer Bar Chart**:
   - Comparative dual bars for each of the 10 skill dimensions:
     - Bar 1: Student's current score.

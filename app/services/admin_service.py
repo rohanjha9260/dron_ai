@@ -478,7 +478,8 @@ def update_student_info(student_id: int, data: Dict[str, Any]) -> Dict[str, Any]
         user.academic_branch = str(branch).strip() if branch else None
 
     if "is_active" in data and data["is_active"] is not None:
-        user.is_active = bool(data["is_active"])
+        val = data["is_active"]
+        user.is_active = val if isinstance(val, bool) else str(val).strip().lower() in ("true", "1", "yes")
 
     if "placement_status" in data and data["placement_status"] is not None:
         allowed_statuses = {"Unplaced", "Shortlisted", "Interviewing", "Placed"}
@@ -1097,7 +1098,8 @@ def bulk_import_students(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             continue
         email = str(row.get("email") or "").strip().lower()
         full_name = str(row.get("full_name") or "").strip()
-        password = str(row.get("password") or "Student@123")
+        import secrets
+        password = str(row.get("password") or secrets.token_urlsafe(12))
         if not email or not full_name:
             errors.append(f"Row {idx}: full_name and email are required")
             continue
@@ -1118,17 +1120,17 @@ def bulk_import_students(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
             if row.get("cgpa") not in (None, ""):
                 payload["academics"] = [
                     {
-                        "semester": int(row.get("semester") or 6),
+                        "semester": int(row["semester"]) if row.get("semester") not in (None, "") else 6,
                         "cgpa": float(row["cgpa"]),
-                        "attendance_pct": float(row.get("attendance_pct") or 85.0),
-                        "active_backlogs": int(row.get("active_backlogs") or 0),
+                        "attendance_pct": float(row["attendance_pct"]) if row.get("attendance_pct") not in (None, "") else 85.0,
+                        "active_backlogs": int(row["active_backlogs"]) if row.get("active_backlogs") not in (None, "") else 0,
                     }
                 ]
             create_student(payload)
             created += 1
         except Exception as exc:
             db.session.rollback()
-            errors.append(f"Row {idx} ({email}): {exc}")
+            errors.append(f"Row {idx} ({email}): invalid row data")
 
     return {
         "created_count": created,
@@ -1140,8 +1142,13 @@ def bulk_import_students(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 def bulk_run_assessments(student_ids: Optional[List[int]] = None) -> Dict[str, Any]:
     """Run ML placement + career + roadmap assessments for multiple students."""
-    if student_ids:
-        target_ids = [int(sid) for sid in student_ids]
+    if student_ids is not None:
+        target_ids = []
+        for sid in student_ids:
+            try:
+                target_ids.append(int(sid))
+            except (TypeError, ValueError):
+                failed.append({"student_id": sid, "reason": "Invalid student_id"})
     else:
         target_ids = [
             u.student_id
@@ -1155,7 +1162,7 @@ def bulk_run_assessments(student_ids: Optional[List[int]] = None) -> Dict[str, A
             run_student_assessment(sid)
             processed += 1
         except Exception as exc:
-            failed.append({"student_id": sid, "reason": str(exc)})
+            failed.append({"student_id": sid, "reason": "Assessment failed"})
 
     return {
         "processed_count": processed,

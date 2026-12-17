@@ -418,8 +418,14 @@ function initLoginForm() {
                 if (data.student_id) {
                     localStorage.setItem("dron_student_id", data.student_id);
                 }
+                const role = (data.role || "student").toLowerCase();
+                localStorage.setItem("dron_user_role", role);
                 localStorage.removeItem("dron_is_guest");
-                window.location.href = getPostLoginRedirectUrl();
+                if (role === "admin") {
+                    window.location.href = "admin.html";
+                } else {
+                    window.location.href = getPostLoginRedirectUrl();
+                }
             } else {
                 throw new Error(data.error || "Authentication failed: No access token received.");
             }
@@ -597,6 +603,7 @@ function initLogout() {
     logoutBtn.addEventListener("click", () => {
         clearToken();
         localStorage.removeItem("dron_is_guest");
+        localStorage.removeItem("dron_user_role");
         window.location.href = "login.html";
     });
 }

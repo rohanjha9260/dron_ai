@@ -51,7 +51,7 @@ def create_app(config_name="development"):
     # Register system health and ML status endpoint
     _register_health_endpoint(app)
 
-    # Create database tables
+    # Create database tables & apply idempotent SQLite column migrations
     # Models MUST be imported before db.create_all() so that SQLAlchemy's metadata
     # registry knows about every table. Without these imports, create_all() is a no-op.
     with app.app_context():

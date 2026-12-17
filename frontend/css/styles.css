@@ -5681,4 +5681,679 @@ b {
     .donut-chart-container {
         flex-direction: column;
     }
-}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Instagram-Style Profile & Settings Bar (Top Header Far Right)
+   ═══════════════════════════════════════════════════════════════ */
+.instagram-settings-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.25rem;
+}
+
+.instagram-settings-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 8px 3px 4px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    font-family: inherit;
+    outline: none;
+}
+
+.instagram-settings-trigger:hover,
+.instagram-settings-trigger.active {
+    border-color: #CBD5E1;
+    background: #F8FAFC;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+}
+
+.instagram-avatar-ring {
+    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    padding: 2px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 4px rgba(220, 39, 67, 0.25);
+    flex-shrink: 0;
+}
+
+.instagram-avatar-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 0.72rem;
+    border: 2px solid #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+}
+
+.instagram-trigger-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.instagram-trigger-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0F172A;
+    max-width: 105px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.instagram-trigger-caret {
+    font-size: 0.68rem;
+    color: #64748B;
+    transition: transform 0.2s ease;
+}
+
+.instagram-settings-trigger.active .instagram-trigger-caret {
+    transform: rotate(180deg);
+}
+
+.instagram-gear-pill {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #F1F5F9;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    transition: all 0.25s ease;
+    flex-shrink: 0;
+}
+
+.instagram-settings-trigger:hover .instagram-gear-pill {
+    background: #E2E8F0;
+    color: #0F172A;
+    transform: rotate(45deg);
+}
+
+/* ── Dropdown Menu ── */
+.instagram-settings-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 350px;
+    max-width: calc(100vw - 32px);
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 18px;
+    box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.04);
+    z-index: 1000;
+    overflow: hidden;
+    display: none;
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.instagram-settings-dropdown.show {
+    display: block;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.ig-dropdown-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: #FAFAFA;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.ig-dropdown-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ig-btn-close {
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 4px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease;
+}
+
+.ig-btn-close:hover {
+    color: #0F172A;
+    background: #E2E8F0;
+}
+
+/* ── Active User Card ── */
+.ig-active-user-card {
+    padding: 14px 16px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.ig-user-header-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ig-big-avatar-ring {
+    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    padding: 2.5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(220, 39, 67, 0.3);
+}
+
+.ig-big-avatar-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 1rem;
+    border: 2.5px solid #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+}
+
+.ig-user-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.ig-user-fullname {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0F172A;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ig-user-email {
+    font-size: 0.76rem;
+    color: #64748B;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ig-user-badge-row {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ig-status-pill {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #16A34A;
+    background: #ECFDF5;
+    border: 1px solid #BBF7D0;
+    padding: 2px 8px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.ig-edit-name-btn {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    transition: all 0.15s ease;
+}
+
+.ig-edit-name-btn:hover {
+    background: #0F172A;
+    color: #FFFFFF;
+    border-color: #0F172A;
+}
+
+/* ── Inline Name Editor (Instagram Style) ── */
+.ig-name-editor-box {
+    margin-top: 12px;
+    padding: 10px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    display: none;
+    animation: igFadeIn 0.2s ease;
+}
+
+.ig-name-editor-box.show {
+    display: block;
+}
+
+.ig-editor-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #64748B;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.ig-editor-input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    outline: none;
+    background: #FFFFFF;
+    color: #0F172A;
+    transition: border-color 0.15s ease;
+}
+
+.ig-editor-input:focus {
+    border-color: #22C55E;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.15);
+}
+
+.ig-editor-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.ig-btn-save {
+    padding: 4px 10px;
+    background: #22C55E;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.15s ease;
+}
+
+.ig-btn-save:hover {
+    background: #16A34A;
+}
+
+.ig-btn-cancel {
+    padding: 4px 10px;
+    background: #E2E8F0;
+    color: #475569;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.ig-btn-cancel:hover {
+    background: #CBD5E1;
+    color: #0F172A;
+}
+
+/* ── Section Dividers ── */
+.ig-section-label {
+    padding: 10px 16px 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #94A3B8;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* ── Accounts List (Switcher) ── */
+.ig-accounts-list {
+    max-height: 190px;
+    overflow-y: auto;
+    padding: 4px 8px;
+}
+
+.ig-account-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.ig-account-row:hover {
+    background: #F1F5F9;
+}
+
+.ig-account-row.active {
+    background: #F8FAFC;
+}
+
+.ig-account-row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ig-mini-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 0.72rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ig-account-info {
+    min-width: 0;
+}
+
+.ig-account-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0F172A;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ig-account-role {
+    font-size: 0.7rem;
+    color: #64748B;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ig-account-active-check {
+    color: #22C55E;
+    font-size: 0.88rem;
+    margin-left: 8px;
+}
+
+.ig-btn-switch-pill {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #3B82F6;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    padding: 2px 8px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ── Menu Action Items ── */
+.ig-menu-actions {
+    padding: 6px 8px;
+    border-top: 1px solid #F1F5F9;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ig-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    text-align: left;
+    font-family: inherit;
+}
+
+.ig-menu-item:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+.ig-menu-item i {
+    width: 16px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #64748B;
+}
+
+.ig-menu-item:hover i {
+    color: #0F172A;
+}
+
+.ig-menu-item.danger {
+    color: #EF4444;
+}
+
+.ig-menu-item.danger i {
+    color: #EF4444;
+}
+
+.ig-menu-item.danger:hover {
+    background: #FEF2F2;
+    color: #DC2626;
+}
+
+.ig-menu-item.danger:hover i {
+    color: #DC2626;
+}
+
+.ig-dropdown-footer {
+    padding: 8px 16px;
+    background: #FAFAFA;
+    border-top: 1px solid #F1F5F9;
+    font-size: 0.72rem;
+    color: #94A3B8;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* ── Modals for Add Account & Create Account ── */
+.ig-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    animation: igFadeIn 0.2s ease;
+}
+
+.ig-modal-overlay.show {
+    display: flex;
+}
+
+.ig-modal-card {
+    background: #FFFFFF;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    border: 1px solid #E2E8F0;
+    animation: igModalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ig-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: #F8FAFC;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.ig-modal-header h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ig-modal-body {
+    padding: 20px;
+}
+
+.ig-form-group {
+    margin-bottom: 14px;
+}
+
+.ig-form-group label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 6px;
+}
+
+.ig-form-group input,
+.ig-form-group select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.15s ease;
+    background: #FFFFFF;
+    color: #0F172A;
+}
+
+.ig-form-group input:focus,
+.ig-form-group select:focus {
+    border-color: #22C55E;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+}
+
+.ig-modal-error {
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #DC2626;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    margin-bottom: 14px;
+    display: none;
+}
+
+.ig-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+}
+
+@keyframes igFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes igModalPop {
+    from { opacity: 0; transform: scale(0.95) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ── Global Toast Notifications ── */
+.toast-notification {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #111827;
+    color: #FFFFFF;
+    padding: 0.75rem 1.25rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    z-index: 99999;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+}
+
+.toast-notification.show {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.toast-icon {
+    display: inline-flex;
+    align-items: center;
+    font-size: 1.1rem;
+}
+
+

@@ -49,26 +49,36 @@ class AcademicHistory(db.Model):
     semester = db.Column(db.Integer, nullable=False)          # e.g. 1 through 8
     cgpa = db.Column(db.Float, nullable=False)                # cumulative GPA
     sgpa = db.Column(db.Float, nullable=True)                 # semester GPA
-    marks_pct = db.Column(db.Float, nullable=True)            # percentage marks
+    marks_pct = db.Column(db.Float, nullable=True)            # semester-wise marks %
+    subjects_json = db.Column(db.Text, nullable=True)         # JSON list of subject marks
+    tenth_pct = db.Column(db.Float, nullable=True)            # 10th board score %
+    twelfth_pct = db.Column(db.Float, nullable=True)          # 12th board score %
+    credits_completed = db.Column(db.Integer, nullable=True)
+    remarks = db.Column(db.String(500), nullable=True)
     attendance_pct = db.Column(db.Float, default=0.0)        # 0.0 – 100.0
     active_backlogs = db.Column(db.Integer, default=0)       # number of backlogs
-    subjects_json = db.Column(db.Text, default="[]")
-
-    @property
-    def subjects(self):
-        try:
-            return json.loads(self.subjects_json or "[]")
-        except (TypeError, ValueError):
-            return []
-
-    @subjects.setter
-    def subjects(self, value):
-        self.subjects_json = json.dumps(value or [])
 
     # ── Timestamps ─────────────────────────────────────────────────────────────
     created_at = db.Column(
         UTCDateTime, default=lambda: datetime.now(timezone.utc), nullable=False
     )
+    updated_at = db.Column(
+        UTCDateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=True,
+    )
+
+    @property
+    def subjects(self):
+        """Parse subjects_json into a Python list safely."""
+        if not self.subjects_json:
+            return []
+        try:
+            parsed = json.loads(self.subjects_json)
+            return parsed if isinstance(parsed, list) else []
+        except (ValueError, TypeError):
+            return []
 
     # ── Serialization ──────────────────────────────────────────────────────────
     def to_dict(self):
@@ -80,10 +90,15 @@ class AcademicHistory(db.Model):
             "cgpa": self.cgpa,
             "sgpa": self.sgpa,
             "marks_pct": self.marks_pct,
+            "subjects": self.subjects,
+            "tenth_pct": self.tenth_pct,
+            "twelfth_pct": self.twelfth_pct,
+            "credits_completed": self.credits_completed,
+            "remarks": self.remarks,
             "attendance_pct": self.attendance_pct,
             "active_backlogs": self.active_backlogs,
-            "subjects": self.subjects,
             "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
 
     def __repr__(self):

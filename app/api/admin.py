@@ -335,7 +335,7 @@ def delete_student_academic_record(student_id: int, record_id: int):
     try:
         detail = admin_service.delete_academic_record(student_id, record_id)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 404
+        return jsonify({"error": "Resource not found"}), 404
     return jsonify({"message": "Academic record deleted", "student": detail}), 200
 
 
@@ -469,7 +469,7 @@ def remove_prediction(prediction_id: int):
     try:
         admin_service.delete_prediction(prediction_id)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 404
+        return jsonify({"error": "Resource not found"}), 404
     return jsonify({"message": "Prediction record deleted"}), 200
 
 
@@ -511,7 +511,7 @@ def remove_mentor_note(note_id: int):
     try:
         admin_service.delete_mentor_note(note_id)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 404
+        return jsonify({"error": "Resource not found"}), 404
     return jsonify({"message": "Mentor note deleted"}), 200
 
 
@@ -540,7 +540,7 @@ def post_announcement():
     try:
         ann = admin_service.create_announcement(admin.student_id, data)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": "Invalid request payload"}), 400
 
     admin_service.log_admin_action(
         admin.student_id,
@@ -559,7 +559,7 @@ def remove_announcement(announcement_id: int):
     try:
         admin_service.delete_announcement(announcement_id)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 404
+        return jsonify({"error": "Resource not found"}), 404
     return jsonify({"message": "Announcement deleted"}), 200
 
 
@@ -583,7 +583,7 @@ def update_settings():
     try:
         updated = admin_service.update_admin_settings(data)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": "Invalid request payload"}), 400
 
     admin = _current_admin()
     if admin:

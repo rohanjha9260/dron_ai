@@ -48,3 +48,6 @@ instance/
 # Node
 node_modules/
 package-lock.json
+frontend/.next/
+*.tsbuildinfo
+next-env.d.ts

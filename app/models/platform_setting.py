@@ -1,7 +1,8 @@
 """
 Platform_Settings Model
 
-Key-value store for persisted platform and admin dashboard settings.
+Key-value store for persisted platform and admin dashboard settings
+(e.g., eligibility thresholds, institution branding, academic cycle).
 """
 
 from datetime import datetime, timezone
@@ -30,3 +31,6 @@ class PlatformSetting(db.Model):
             "description": self.description,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
+
+    def __repr__(self):
+        return f"<PlatformSetting {self.setting_key}={self.setting_value}>"
