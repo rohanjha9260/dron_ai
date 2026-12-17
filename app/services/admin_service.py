@@ -1142,6 +1142,8 @@ def bulk_import_students(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 def bulk_run_assessments(student_ids: Optional[List[int]] = None) -> Dict[str, Any]:
     """Run ML placement + career + roadmap assessments for multiple students."""
+    processed = 0
+    failed = []
     if student_ids is not None:
         target_ids = []
         for sid in student_ids:
@@ -1155,8 +1157,6 @@ def bulk_run_assessments(student_ids: Optional[List[int]] = None) -> Dict[str, A
             for u in User.query.filter_by(role="student", is_active=True).all()
         ]
 
-    processed = 0
-    failed = []
     for sid in target_ids:
         try:
             run_student_assessment(sid)
