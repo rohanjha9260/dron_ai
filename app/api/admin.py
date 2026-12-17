@@ -20,6 +20,11 @@ logger = logging.getLogger(__name__)
 admin_bp = Blueprint("admin", __name__)
 
 
+def _current_admin():
+    admin_id = int(get_jwt_identity())
+    return db.session.get(User, admin_id)
+
+
 # ── Admin Authentication ──────────────────────────────────────────────────────
 
 @admin_bp.route("/auth/login", methods=["POST"])
@@ -50,8 +55,7 @@ def admin_login():
 @admin_required
 def admin_me():
     """Return the currently authenticated admin user's safe profile."""
-    admin_id = int(get_jwt_identity())
-    user = db.session.get(User, admin_id)
+    user = _current_admin()
     if not user:
         return jsonify({"error": "Admin user not found"}), 404
     return jsonify(user.to_dict()), 200
@@ -61,7 +65,6 @@ def admin_me():
 @admin_required
 def update_admin_password():
     """Allow the authenticated admin to change their password."""
-    admin_id = int(get_jwt_identity())
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Request body must be valid JSON"}), 400
@@ -70,17 +73,16 @@ def update_admin_password():
     new_pw = data.get("new_password")
     if not current_pw or not new_pw:
         return jsonify({"error": "current_password and new_password are required"}), 400
-    try:
-        auth_service.validate_password_strength(new_pw)
-    except ValueError:
-        return jsonify({"error": f"New password must be at least {auth_service.MIN_PASSWORD_LENGTH} characters"}), 400
+    if len(new_pw) < 8:
+        return jsonify({"error": "New password must be at least 8 characters"}), 400
 
-    user = db.session.get(User, admin_id)
+    user = _current_admin()
     if not user or not auth_service.verify_password(current_pw, user.password_hash):
         return jsonify({"error": "Current password is incorrect"}), 401
 
     user.password_hash = auth_service.hash_password(new_pw)
     db.session.commit()
+    admin_service.log_admin_action(user.student_id, user.email, "UPDATE_PASSWORD", target_type="admin", target_id=user.student_id)
     return jsonify({"message": "Password updated successfully"}), 200
 
 
@@ -89,9 +91,8 @@ def update_admin_password():
 @admin_bp.route("/overview", methods=["GET"])
 @admin_required
 def get_overview():
-    """Return high-level KPIs, recent registrations, and overview chart datasets."""
-    data = admin_service.get_overview_metrics()
-    return jsonify(data), 200
+    """Return high-level KPIs, recent registrations, intervention alerts, and overview charts."""
+    return jsonify(admin_service.get_overview_metrics()), 200
 
 
 @admin_bp.route("/analytics", methods=["GET"])
@@ -102,8 +103,7 @@ def get_analytics():
         "branch": request.args.get("branch", ""),
         "cohort_year": request.args.get("cohort_year", ""),
     }
-    data = admin_service.get_analytics_data(filters)
-    return jsonify(data), 200
+    return jsonify(admin_service.get_analytics_data(filters)), 200
 
 
 # ── Student User Management ───────────────────────────────────────────────────
@@ -126,8 +126,7 @@ def list_students():
         "page": request.args.get("page", 1),
         "per_page": request.args.get("per_page", 25),
     }
-    result = admin_service.list_students(filters)
-    return jsonify(result), 200
+    return jsonify(admin_service.list_students(filters)), 200
 
 
 @admin_bp.route("/students", methods=["POST"])
@@ -148,13 +147,23 @@ def create_student():
             return jsonify({"error": "full_name, email, and password are required"}), 400
         return jsonify({"error": msg}), 400
 
+    admin = _current_admin()
+    if admin:
+        admin_service.log_admin_action(
+            admin.student_id,
+            admin.email,
+            "CREATE_STUDENT",
+            target_type="student",
+            target_id=detail["user"]["student_id"],
+            details=detail["user"]["email"],
+        )
     return jsonify({"message": "Student created successfully", "student": detail}), 201
 
 
 @admin_bp.route("/students/<int:student_id>", methods=["GET"])
 @admin_required
 def get_student(student_id: int):
-    """Fetch complete student profile, academics, skills, links, and predictions."""
+    """Fetch complete student profile, academics, skills, links, notes, and predictions."""
     detail = admin_service.get_student_detail(student_id)
     if not detail:
         return jsonify({"error": "Student not found"}), 404
@@ -164,7 +173,7 @@ def get_student(student_id: int):
 @admin_bp.route("/students/<int:student_id>", methods=["PUT"])
 @admin_required
 def update_student(student_id: int):
-    """Update student account metadata (name, email, branch, cohort, active status)."""
+    """Update student account metadata (name, email, branch, cohort, active status, placement status)."""
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Request body must be a JSON object"}), 400
@@ -179,6 +188,16 @@ def update_student(student_id: int):
             return jsonify({"error": msg}), 409
         return jsonify({"error": msg}), 400
 
+    admin = _current_admin()
+    if admin:
+        admin_service.log_admin_action(
+            admin.student_id,
+            admin.email,
+            "UPDATE_STUDENT",
+            target_type="student",
+            target_id=student_id,
+            details=detail["user"].get("placement_status"),
+        )
     return jsonify({"message": "Student updated successfully", "student": detail}), 200
 
 
@@ -186,16 +205,82 @@ def update_student(student_id: int):
 @admin_required
 def delete_student(student_id: int):
     """Delete a student account and all linked records."""
-    admin_id = int(get_jwt_identity())
+    admin = _current_admin()
     try:
-        admin_service.delete_student(student_id, admin_id)
+        admin_service.delete_student(student_id, admin.student_id)
     except ValueError as exc:
         msg = str(exc)
         if msg == "Student not found":
             return jsonify({"error": msg}), 404
         return jsonify({"error": msg}), 400
 
+    admin_service.log_admin_action(
+        admin.student_id,
+        admin.email,
+        "DELETE_STUDENT",
+        target_type="student",
+        target_id=student_id,
+    )
     return jsonify({"message": "Student deleted successfully"}), 200
+
+
+# ── Bulk Operations & Placement Shortlister ──────────────────────────────────
+
+@admin_bp.route("/students/bulk-import", methods=["POST"])
+@admin_required
+def bulk_import_students():
+    """Bulk import students from JSON array."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("students"), list):
+        return jsonify({"error": "Request body must contain a 'students' list"}), 400
+
+    result = admin_service.bulk_import_students(data["students"])
+    admin = _current_admin()
+    if admin:
+        admin_service.log_admin_action(
+            admin.student_id,
+            admin.email,
+            "BULK_IMPORT_STUDENTS",
+            target_type="student",
+            details=f"created={result['created_count']}, skipped={result['skipped_count']}",
+        )
+    return jsonify(result), 200
+
+
+@admin_bp.route("/predictions/bulk-run", methods=["POST"])
+@admin_required
+def bulk_run_predictions():
+    """Run ML assessments for multiple or all active students."""
+    data = request.get_json(silent=True) or {}
+    student_ids = data.get("student_ids")
+    if student_ids is not None and not isinstance(student_ids, list):
+        return jsonify({"error": "student_ids must be a list"}), 400
+
+    result = admin_service.bulk_run_assessments(student_ids)
+    admin = _current_admin()
+    if admin:
+        admin_service.log_admin_action(
+            admin.student_id,
+            admin.email,
+            "BULK_RUN_ASSESSMENTS",
+            target_type="prediction",
+            details=f"processed={result['processed_count']}, failed={result['failed_count']}",
+        )
+    return jsonify(result), 200
+
+
+@admin_bp.route("/shortlist", methods=["POST"])
+@admin_required
+def shortlist_students():
+    """Filter eligible students for a company placement drive."""
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+    try:
+        result = admin_service.shortlist_students(data)
+    except (TypeError, ValueError) as exc:
+        return jsonify({"error": f"Invalid criteria: {exc}"}), 400
+    return jsonify(result), 200
 
 
 # ── Academic Data, Skills, Certifications & Platform Progress ─────────────────
@@ -230,6 +315,16 @@ def upsert_student_academics(student_id: int):
             return jsonify({"error": msg}), 404
         return jsonify({"error": msg}), 400
 
+    admin = _current_admin()
+    if admin:
+        admin_service.log_admin_action(
+            admin.student_id,
+            admin.email,
+            "UPDATE_ACADEMICS",
+            target_type="student",
+            target_id=student_id,
+            details=f"semester={data.get('semester', 'batch')}",
+        )
     return jsonify({"message": "Academic records saved successfully", "student": detail}), 200
 
 
@@ -240,7 +335,7 @@ def delete_student_academic_record(student_id: int, record_id: int):
     try:
         detail = admin_service.delete_academic_record(student_id, record_id)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 404
+        return jsonify({"error": "Resource not found"}), 404
     return jsonify({"message": "Academic record deleted", "student": detail}), 200
 
 
@@ -260,6 +355,15 @@ def update_student_skills(student_id: int):
             return jsonify({"error": msg}), 404
         return jsonify({"error": msg}), 400
 
+    admin = _current_admin()
+    if admin:
+        admin_service.log_admin_action(
+            admin.student_id,
+            admin.email,
+            "UPDATE_SKILLS",
+            target_type="student",
+            target_id=student_id,
+        )
     return jsonify({"message": "Skills & platform progress saved", "student": detail}), 200
 
 
@@ -332,12 +436,9 @@ def run_student_prediction(student_id: int):
         if msg == "Student not found":
             return jsonify({"error": msg}), 404
         return jsonify({"error": msg}), 400
-    except (RuntimeError, FileNotFoundError) as exc:
+    except RuntimeError as exc:
         logger.error("ML engine unavailable: %s", exc)
         return jsonify({"error": "ML models are not available"}), 503
-    except Exception as exc:
-        logger.error("Prediction assessment failed: %s", exc)
-        return jsonify({"error": "Failed to generate assessment"}), 500
 
     return jsonify({"message": "Assessment generated and saved", "prediction": prediction}), 201
 
@@ -368,8 +469,98 @@ def remove_prediction(prediction_id: int):
     try:
         admin_service.delete_prediction(prediction_id)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 404
+        return jsonify({"error": "Resource not found"}), 404
     return jsonify({"message": "Prediction record deleted"}), 200
+
+
+# ── Mentor Notes ──────────────────────────────────────────────────────────────
+
+@admin_bp.route("/students/<int:student_id>/notes", methods=["GET"])
+@admin_required
+def get_student_notes(student_id: int):
+    return jsonify({"notes": admin_service.list_mentor_notes(student_id)}), 200
+
+
+@admin_bp.route("/students/<int:student_id>/notes", methods=["POST"])
+@admin_required
+def add_student_note(student_id: int):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+    admin = _current_admin()
+    try:
+        note = admin_service.add_mentor_note(student_id, admin, data)
+    except ValueError as exc:
+        msg = str(exc)
+        return jsonify({"error": msg}), (404 if msg == "Student not found" else 400)
+
+    admin_service.log_admin_action(
+        admin.student_id,
+        admin.email,
+        "ADD_MENTOR_NOTE",
+        target_type="student",
+        target_id=student_id,
+        details=note.get("category"),
+    )
+    return jsonify({"message": "Mentor note added", "note": note}), 201
+
+
+@admin_bp.route("/notes/<int:note_id>", methods=["DELETE"])
+@admin_required
+def remove_mentor_note(note_id: int):
+    try:
+        admin_service.delete_mentor_note(note_id)
+    except ValueError as exc:
+        return jsonify({"error": "Resource not found"}), 404
+    return jsonify({"message": "Mentor note deleted"}), 200
+
+
+# ── Audit Logs & Announcements ────────────────────────────────────────────────
+
+@admin_bp.route("/audit-logs", methods=["GET"])
+@admin_required
+def get_audit_logs():
+    limit = request.args.get("limit", 50, type=int)
+    return jsonify({"logs": admin_service.list_audit_logs(limit=limit)}), 200
+
+
+@admin_bp.route("/announcements", methods=["GET"])
+@admin_required
+def get_announcements():
+    return jsonify({"announcements": admin_service.list_announcements()}), 200
+
+
+@admin_bp.route("/announcements", methods=["POST"])
+@admin_required
+def post_announcement():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must be a JSON object"}), 400
+    admin = _current_admin()
+    try:
+        ann = admin_service.create_announcement(admin.student_id, data)
+    except ValueError as exc:
+        return jsonify({"error": "Invalid request payload"}), 400
+
+    admin_service.log_admin_action(
+        admin.student_id,
+        admin.email,
+        "PUBLISH_ANNOUNCEMENT",
+        target_type="announcement",
+        target_id=ann["announcement_id"],
+        details=ann["title"],
+    )
+    return jsonify({"message": "Announcement published", "announcement": ann}), 201
+
+
+@admin_bp.route("/announcements/<int:announcement_id>", methods=["DELETE"])
+@admin_required
+def remove_announcement(announcement_id: int):
+    try:
+        admin_service.delete_announcement(announcement_id)
+    except ValueError as exc:
+        return jsonify({"error": "Resource not found"}), 404
+    return jsonify({"message": "Announcement deleted"}), 200
 
 
 # ── Settings & Admin Accounts ─────────────────────────────────────────────────
@@ -392,8 +583,11 @@ def update_settings():
     try:
         updated = admin_service.update_admin_settings(data)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": "Invalid request payload"}), 400
 
+    admin = _current_admin()
+    if admin:
+        admin_service.log_admin_action(admin.student_id, admin.email, "UPDATE_SETTINGS", target_type="settings")
     return jsonify({"message": "Platform settings saved", **updated}), 200
 
 
@@ -405,14 +599,25 @@ def create_admin():
     if not isinstance(data, dict):
         return jsonify({"error": "Request body must be a JSON object"}), 400
 
+    if data.get("password") and len(data["password"]) < 8:
+        return jsonify({"error": "Password must be at least 8 characters"}), 400
+
     try:
         admin_user = auth_service.create_admin_user(data)
     except ValueError as exc:
         msg = str(exc)
         if msg == "email_taken":
             return jsonify({"error": "Email already registered"}), 409
-        if msg.startswith("password_too_short:"):
-            return jsonify({"error": f"Password must be at least {auth_service.MIN_PASSWORD_LENGTH} characters"}), 400
         return jsonify({"error": "full_name, email, and password are required"}), 400
 
+    admin = _current_admin()
+    if admin:
+        admin_service.log_admin_action(
+            admin.student_id,
+            admin.email,
+            "CREATE_ADMIN",
+            target_type="admin",
+            target_id=admin_user["student_id"],
+            details=admin_user["email"],
+        )
     return jsonify({"message": "Administrator created successfully", "admin": admin_user}), 201

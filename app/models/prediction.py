@@ -69,35 +69,50 @@ class MLPrediction(db.Model):
     def feature_importance_dict(self):
         """Return feature_importance as a parsed Python dict (or None)."""
         if self.feature_importance:
-            return json.loads(self.feature_importance)
+            try:
+                return json.loads(self.feature_importance)
+            except (TypeError, ValueError):
+                return None
         return None
 
     @property
     def career_matches(self):
         """Return career_matches_json as a parsed Python list (or None)."""
         if self.career_matches_json:
-            return json.loads(self.career_matches_json)
+            try:
+                return json.loads(self.career_matches_json)
+            except (TypeError, ValueError):
+                return None
         return None
 
     @property
     def roadmap(self):
         """Return roadmap_json as a parsed Python dict/list (or None)."""
         if self.roadmap_json:
-            return json.loads(self.roadmap_json)
+            try:
+                return json.loads(self.roadmap_json)
+            except (TypeError, ValueError):
+                return None
         return None
 
     @property
     def skill_gaps(self):
         """Return skill_gaps_json as a parsed Python list (or None)."""
         if self.skill_gaps_json:
-            return json.loads(self.skill_gaps_json)
+            try:
+                return json.loads(self.skill_gaps_json)
+            except (TypeError, ValueError):
+                return None
         return None
 
     @property
     def improvement_suggestions(self):
         """Return improvement_suggestions_json as a parsed Python list (or None)."""
         if self.improvement_suggestions_json:
-            return json.loads(self.improvement_suggestions_json)
+            try:
+                return json.loads(self.improvement_suggestions_json)
+            except (TypeError, ValueError):
+                return None
         return None
 
     # ── Serialization ──────────────────────────────────────────────────────────

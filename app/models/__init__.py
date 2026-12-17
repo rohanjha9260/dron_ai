@@ -13,6 +13,7 @@ from app.models.platform_link import PlatformLink
 from app.models.skill_vector import SkillVector
 from app.models.prediction import MLPrediction
 from app.models.platform_setting import PlatformSetting
+from app.models.admin_extras import MentorNote, AdminAuditLog, Announcement
 
 __all__ = [
     "User",
@@ -21,6 +22,9 @@ __all__ = [
     "SkillVector",
     "MLPrediction",
     "PlatformSetting",
+    "MentorNote",
+    "AdminAuditLog",
+    "Announcement",
     "ensure_schema_columns",
 ]
 
@@ -30,6 +34,9 @@ _SQLITE_MIGRATIONS = {
         ("role", "VARCHAR(20) NOT NULL DEFAULT 'student'"),
         ("is_active", "BOOLEAN NOT NULL DEFAULT 1"),
         ("last_login_at", "DATETIME"),
+        ("placement_status", "VARCHAR(30) NOT NULL DEFAULT 'Unplaced'"),
+        ("placed_company", "VARCHAR(150)"),
+        ("placed_package_lpa", "FLOAT"),
     ],
     "academic_history": [
         ("sgpa", "FLOAT"),

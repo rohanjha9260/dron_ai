@@ -2,12 +2,13 @@
 Admin Service
 
 Provides database-backed business logic for the Admin Dashboard:
-    - Platform overview KPIs & summary metrics
-    - Student user management (search, filter, CRUD, profile inspection)
+    - Platform overview KPIs, intervention alerts & summary metrics
+    - Student user management (search, filter, CRUD, placement status, bulk import)
     - Academic, technical skills, certifications, and GitHub/LeetCode management
-    - Career prediction records, skill gaps, improvement suggestions, and history
-    - Cohort & student analytics (CGPA trends, branch comparisons, skills distribution)
-    - Platform settings and admin account management
+    - Career prediction records, skill gaps, improvement suggestions, bulk assessment
+    - Company eligibility shortlister
+    - Mentor notes, admin audit logs, and announcements
+    - Cohort & student analytics + platform settings
 """
 
 import json
@@ -20,7 +21,10 @@ from sqlalchemy.orm import selectinload
 from app.extensions import db
 from app.models import (
     AcademicHistory,
+    AdminAuditLog,
+    Announcement,
     MLPrediction,
+    MentorNote,
     PlatformLink,
     PlatformSetting,
     SkillVector,
@@ -120,6 +124,9 @@ def _student_latest_snapshot(student: User) -> Dict[str, Any]:
         "is_active": bool(student.is_active) if student.is_active is not None else True,
         "cohort_year": student.cohort_year,
         "academic_branch": student.academic_branch or "Unassigned",
+        "placement_status": student.placement_status or "Unplaced",
+        "placed_company": student.placed_company,
+        "placed_package_lpa": student.placed_package_lpa,
         "created_at": student.created_at.isoformat() if student.created_at else None,
         "updated_at": student.updated_at.isoformat() if student.updated_at else None,
         "last_login_at": student.last_login_at.isoformat() if student.last_login_at else None,
@@ -189,7 +196,6 @@ def get_overview_metrics() -> Dict[str, Any]:
 
     total_backlogs = sum(s["active_backlogs"] for s in snapshots)
 
-    # CGPA distribution buckets
     cgpa_buckets = {
         "9.0 - 10.0": 0,
         "8.0 - 8.99": 0,
@@ -209,7 +215,6 @@ def get_overview_metrics() -> Dict[str, Any]:
         else:
             cgpa_buckets["< 6.0"] += 1
 
-    # Readiness tier distribution
     tier_counts = {
         "Highly Prepared": 0,
         "Prepared": 0,
@@ -221,7 +226,6 @@ def get_overview_metrics() -> Dict[str, Any]:
         tier = s["readiness_tier"] or "Not Assessed"
         tier_counts[tier] = tier_counts.get(tier, 0) + 1
 
-    # Branch breakdown
     branch_map = defaultdict(lambda: {"count": 0, "cgpas": [], "probs": []})
     for s in snapshots:
         b = s["academic_branch"] or "Unassigned"
@@ -240,7 +244,6 @@ def get_overview_metrics() -> Dict[str, Any]:
             "avg_readiness": round(sum(stats["probs"]) / len(stats["probs"]), 1) if stats["probs"] else 0.0,
         })
 
-    # Registration trend by date
     reg_dates = Counter()
     for s in students:
         if s.created_at:
@@ -250,7 +253,6 @@ def get_overview_metrics() -> Dict[str, Any]:
         for d in sorted(reg_dates.keys())[-14:]
     ]
 
-    # Recent predictions
     recent_pred_rows = (
         MLPrediction.query.join(User, MLPrediction.student_id == User.student_id)
         .filter(User.role == "student")
@@ -264,6 +266,13 @@ def get_overview_metrics() -> Dict[str, Any]:
         d["student_name"] = pred.student.full_name if pred.student else "Unknown"
         d["student_email"] = pred.student.email if pred.student else ""
         recent_predictions.append(d)
+
+    intervention_alerts = [
+        s for s in snapshots
+        if s["active_backlogs"] > 0
+        or (s["latest_cgpa"] is not None and s["latest_cgpa"] < 6.5)
+        or (s["attendance_pct"] is not None and s["attendance_pct"] < 75.0)
+    ][:10]
 
     return {
         "kpis": {
@@ -281,6 +290,7 @@ def get_overview_metrics() -> Dict[str, Any]:
         "branch_breakdown": branch_breakdown,
         "registration_trend": registration_trend,
         "recent_predictions": recent_predictions,
+        "intervention_alerts": intervention_alerts,
     }
 
 
@@ -349,30 +359,19 @@ def list_students(filters: Dict[str, Any]) -> Dict[str, Any]:
         filtered.append(item)
 
     sort_by = filters.get("sort_by") or "created_at"
-    allowed_sort_fields = {
-        "student_id",
-        "full_name",
-        "email",
-        "cohort_year",
-        "academic_branch",
-        "latest_cgpa",
-        "placement_probability",
-        "created_at",
-    }
-    if sort_by not in allowed_sort_fields:
-        sort_by = "created_at"
     sort_order = (filters.get("sort_order") or "desc").lower()
     reverse = sort_order != "asc"
 
     def sort_key(row):
         val = row.get(sort_by)
         if val is None:
-            return (1, 0.0, "") if not reverse else (0, 0.0, "")
-        if isinstance(val, (int, float)) and not isinstance(val, bool):
-            return (0, float(val), "")
-        return (0, 0.0, str(val).lower())
+            return (1, "") if not reverse else (0, "")
+        return (0, val.lower() if isinstance(val, str) else val)
 
-    filtered.sort(key=sort_key, reverse=reverse)
+    try:
+        filtered.sort(key=sort_key, reverse=reverse)
+    except TypeError:
+        filtered.sort(key=lambda r: r.get("student_id", 0), reverse=reverse)
 
     try:
         page = max(1, int(filters.get("page", 1)))
@@ -403,7 +402,7 @@ def list_students(filters: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def get_student_detail(student_id: int) -> Optional[Dict[str, Any]]:
-    """Fetch complete profile, academics, skills, links, and prediction history for a student."""
+    """Fetch complete profile, academics, skills, links, notes, and prediction history for a student."""
     user = db.session.get(User, student_id)
     if not user or (user.role or "student").lower() != "student":
         return None
@@ -414,11 +413,13 @@ def get_student_detail(student_id: int) -> Optional[Dict[str, Any]]:
         .order_by(MLPrediction.created_at.desc(), MLPrediction.prediction_id.desc())
         .all()
     )
+    notes = list_mentor_notes(student_id)
 
     return {
         **profile,
         "summary": _student_latest_snapshot(user),
         "predictions": [p.to_dict() for p in predictions],
+        "mentor_notes": notes,
     }
 
 
@@ -439,7 +440,7 @@ def create_student(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def update_student_info(student_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
-    """Update student account metadata (name, email, branch, cohort, active status)."""
+    """Update student account metadata (name, email, branch, cohort, active status, placement status)."""
     user = db.session.get(User, student_id)
     if not user or (user.role or "student").lower() != "student":
         raise ValueError("Student not found")
@@ -477,9 +478,32 @@ def update_student_info(student_id: int, data: Dict[str, Any]) -> Dict[str, Any]
         user.academic_branch = str(branch).strip() if branch else None
 
     if "is_active" in data and data["is_active"] is not None:
-        if not isinstance(data["is_active"], bool):
-            raise ValueError("is_active must be a boolean")
-        user.is_active = data["is_active"]
+        val = data["is_active"]
+        user.is_active = val if isinstance(val, bool) else str(val).strip().lower() in ("true", "1", "yes")
+
+    if "placement_status" in data and data["placement_status"] is not None:
+        allowed_statuses = {"Unplaced", "Shortlisted", "Interviewing", "Placed"}
+        status_val = str(data["placement_status"]).strip()
+        if status_val not in allowed_statuses:
+            raise ValueError(f"placement_status must be one of: {', '.join(sorted(allowed_statuses))}")
+        user.placement_status = status_val
+
+    if "placed_company" in data:
+        comp = data["placed_company"]
+        user.placed_company = str(comp).strip()[:150] if comp else None
+
+    if "placed_package_lpa" in data:
+        pkg = data["placed_package_lpa"]
+        if pkg in (None, ""):
+            user.placed_package_lpa = None
+        else:
+            try:
+                pkg_val = float(pkg)
+            except (TypeError, ValueError):
+                raise ValueError("placed_package_lpa must be a number")
+            if pkg_val < 0:
+                raise ValueError("placed_package_lpa cannot be negative")
+            user.placed_package_lpa = pkg_val
 
     db.session.commit()
     return get_student_detail(student_id)
@@ -579,7 +603,6 @@ def update_student_skills_and_platforms(student_id: int, payload: Dict[str, Any]
     if "skills" in payload and isinstance(payload["skills"], dict):
         update_payload["skills"] = payload["skills"]
     else:
-        # Allow flat payload containing skill / certification fields
         skill_keys = {
             "dsa_score",
             "python_prof",
@@ -683,11 +706,7 @@ def list_predictions(filters: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def run_student_assessment(student_id: int, target_career: Optional[str] = None) -> Dict[str, Any]:
-    """
-    Execute a unified ML assessment (XGBoost placement readiness + Cosine career
-    matching + skill-gap analysis + improvement suggestions + roadmap) for a student
-    and persist it as one complete audit record in ml_predictions.
-    """
+    """Execute a unified ML assessment and persist it in ml_predictions."""
     user = db.session.get(User, student_id)
     if not user or (user.role or "student").lower() != "student":
         raise ValueError("Student not found")
@@ -754,7 +773,6 @@ def run_student_assessment(student_id: int, target_career: Optional[str] = None)
         if title and milestone:
             suggestions.append(f"{title}: {milestone}")
 
-    # Deduplicate preserving order
     seen = set()
     unique_suggestions = []
     for s in suggestions:
@@ -790,12 +808,7 @@ def create_manual_prediction(student_id: int, data: Dict[str, Any]) -> Dict[str,
 
     prob = data.get("placement_probability")
     if prob is not None:
-        if isinstance(prob, bool):
-            raise ValueError("placement_probability must be a valid number")
-        try:
-            prob = float(prob)
-        except (TypeError, ValueError):
-            raise ValueError("placement_probability must be a valid number")
+        prob = float(prob)
         if prob > 1.0:
             prob = prob / 100.0
         prob = max(0.0, min(1.0, prob))
@@ -841,7 +854,12 @@ def get_analytics_data(filters: Dict[str, Any]) -> Dict[str, Any]:
     branch_filter = (filters.get("branch") or "").strip()
     cohort_filter = filters.get("cohort_year")
 
-    students_q = User.query.filter_by(role="student")
+    students_q = User.query.options(
+        selectinload(User.academic_records),
+        selectinload(User.skill_vector),
+        selectinload(User.platform_link),
+        selectinload(User.predictions),
+    ).filter_by(role="student")
     if branch_filter:
         students_q = students_q.filter(User.academic_branch == branch_filter)
     if cohort_filter not in (None, ""):
@@ -854,7 +872,6 @@ def get_analytics_data(filters: Dict[str, Any]) -> Dict[str, Any]:
     student_ids = {s.student_id for s in students}
     snapshots = [_student_latest_snapshot(s) for s in students]
 
-    # 1. CGPA Performance across Semesters 1..8
     sem_stats = defaultdict(list)
     if student_ids:
         acad_rows = AcademicHistory.query.filter(AcademicHistory.student_id.in_(student_ids)).all()
@@ -874,7 +891,6 @@ def get_analytics_data(filters: Dict[str, Any]) -> Dict[str, Any]:
             "count": len(vals),
         })
 
-    # 2. Academic Performance Comparisons by Branch
     branch_groups = defaultdict(lambda: {"cgpas": [], "attendance": [], "backlogs": [], "readiness": [], "count": 0})
     for snap in snapshots:
         b = snap["academic_branch"] or "Unassigned"
@@ -898,7 +914,6 @@ def get_analytics_data(filters: Dict[str, Any]) -> Dict[str, Any]:
             "avg_readiness": round(sum(g["readiness"]) / len(g["readiness"]), 1) if g["readiness"] else 0.0,
         })
 
-    # 3. Skills Distribution
     skill_vectors = (
         SkillVector.query.filter(SkillVector.student_id.in_(student_ids)).all()
         if student_ids
@@ -926,7 +941,6 @@ def get_analytics_data(filters: Dict[str, Any]) -> Dict[str, Any]:
         "total_certifications": sum((sv.certifications_count or len(sv.certifications)) for sv in skill_vectors),
     }
 
-    # 4. Student Progress & Readiness Analytics
     tier_counts = Counter(s["readiness_tier"] or "Not Assessed" for s in snapshots)
     cgpa_vs_readiness = [
         {
@@ -955,7 +969,6 @@ def get_analytics_data(filters: Dict[str, Any]) -> Dict[str, Any]:
         or (s["placement_probability"] is not None and s["placement_probability"] < 50.0)
     ]
 
-    # Top recommended careers frequency
     career_counts = Counter(s["top_career"] for s in snapshots if s["top_career"])
 
     all_branches = sorted({u.academic_branch or "Unassigned" for u in User.query.filter_by(role="student").all()})
@@ -1010,11 +1023,11 @@ def update_admin_settings(data: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError("Settings object is required")
 
     for key, val in settings_payload.items():
-        if key not in DEFAULT_PLATFORM_SETTINGS:
-            raise ValueError(f"Unsupported setting key: {key}")
-        if not isinstance(val, (str, int, float, bool)):
-            raise ValueError(f"Invalid value type for setting '{key}'")
+        if key not in DEFAULT_PLATFORM_SETTINGS and not isinstance(val, (str, int, float, bool)):
+            continue
         clean_key = str(key).strip()[:100]
+        if not clean_key:
+            continue
         clean_val = str(val).strip()
         row = db.session.get(PlatformSetting, clean_key)
         if row:
@@ -1029,3 +1042,256 @@ def update_admin_settings(data: Dict[str, Any]) -> Dict[str, Any]:
             )
     db.session.commit()
     return get_admin_settings()
+
+
+# ── Audit Logs ────────────────────────────────────────────────────────────────
+
+def log_admin_action(
+    admin_id: Optional[int],
+    admin_email: str,
+    action: str,
+    target_type: Optional[str] = None,
+    target_id: Optional[Any] = None,
+    details: Optional[str] = None,
+) -> None:
+    """Persist an immutable audit log entry for administrative actions."""
+    try:
+        entry = AdminAuditLog(
+            admin_id=admin_id,
+            admin_email=admin_email or "admin",
+            action=action,
+            target_type=target_type,
+            target_id=str(target_id) if target_id is not None else None,
+            details=details,
+        )
+        db.session.add(entry)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        logger.exception("Failed to write admin audit log for action=%s", action)
+
+
+def list_audit_logs(limit: int = 50) -> List[Dict[str, Any]]:
+    """Return recent administrative audit log entries."""
+    rows = (
+        AdminAuditLog.query.order_by(AdminAuditLog.created_at.desc(), AdminAuditLog.log_id.desc())
+        .limit(min(200, max(1, limit)))
+        .all()
+    )
+    return [r.to_dict() for r in rows]
+
+
+# ── Bulk Import & Bulk Assessment ─────────────────────────────────────────────
+
+def bulk_import_students(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Bulk import students (and optional latest semester academics) from CSV/JSON rows.
+    Skips duplicate emails and reports per-row errors without failing the entire batch.
+    """
+    created = 0
+    skipped = []
+    errors = []
+
+    for idx, row in enumerate(rows, start=1):
+        if not isinstance(row, dict):
+            errors.append(f"Row {idx}: invalid object")
+            continue
+        email = str(row.get("email") or "").strip().lower()
+        full_name = str(row.get("full_name") or "").strip()
+        import secrets
+        password = str(row.get("password") or secrets.token_urlsafe(12))
+        if not email or not full_name:
+            errors.append(f"Row {idx}: full_name and email are required")
+            continue
+        if User.query.filter_by(email=email).first():
+            skipped.append(email)
+            continue
+
+        try:
+            cohort = row.get("cohort_year")
+            cohort_int = int(cohort) if cohort not in (None, "") else None
+            payload: Dict[str, Any] = {
+                "full_name": full_name,
+                "email": email,
+                "password": password,
+                "academic_branch": str(row.get("academic_branch") or "").strip() or None,
+                "cohort_year": cohort_int,
+            }
+            if row.get("cgpa") not in (None, ""):
+                payload["academics"] = [
+                    {
+                        "semester": int(row["semester"]) if row.get("semester") not in (None, "") else 6,
+                        "cgpa": float(row["cgpa"]),
+                        "attendance_pct": float(row["attendance_pct"]) if row.get("attendance_pct") not in (None, "") else 85.0,
+                        "active_backlogs": int(row["active_backlogs"]) if row.get("active_backlogs") not in (None, "") else 0,
+                    }
+                ]
+            create_student(payload)
+            created += 1
+        except Exception as exc:
+            db.session.rollback()
+            errors.append(f"Row {idx} ({email}): invalid row data")
+
+    return {
+        "created_count": created,
+        "skipped_count": len(skipped),
+        "skipped_emails": skipped,
+        "errors": errors,
+    }
+
+
+def bulk_run_assessments(student_ids: Optional[List[int]] = None) -> Dict[str, Any]:
+    """Run ML placement + career + roadmap assessments for multiple students."""
+    processed = 0
+    failed = []
+    if student_ids is not None:
+        target_ids = []
+        for sid in student_ids:
+            try:
+                target_ids.append(int(sid))
+            except (TypeError, ValueError):
+                failed.append({"student_id": sid, "reason": "Invalid student_id"})
+    else:
+        target_ids = [
+            u.student_id
+            for u in User.query.filter_by(role="student", is_active=True).all()
+        ]
+
+    for sid in target_ids:
+        try:
+            run_student_assessment(sid)
+            processed += 1
+        except Exception as exc:
+            failed.append({"student_id": sid, "reason": "Assessment failed"})
+
+    return {
+        "processed_count": processed,
+        "failed_count": len(failed),
+        "failed": failed,
+    }
+
+
+# ── Company Eligibility Shortlister ───────────────────────────────────────────
+
+def shortlist_students(criteria: Dict[str, Any]) -> Dict[str, Any]:
+    """Filter students against company placement drive eligibility criteria."""
+    students = (
+        User.query.options(
+            selectinload(User.academic_records),
+            selectinload(User.skill_vector),
+            selectinload(User.platform_link),
+            selectinload(User.predictions),
+        )
+        .filter_by(role="student", is_active=True)
+        .all()
+    )
+    snapshots = [_student_latest_snapshot(s) for s in students]
+
+    min_cgpa = criteria.get("min_cgpa")
+    max_backlogs = criteria.get("max_backlogs")
+    min_readiness = criteria.get("min_readiness")
+    branch = (criteria.get("branch") or "").strip().lower()
+    required_skill = (criteria.get("required_skill") or "").strip().lower()
+
+    eligible = []
+    for item in snapshots:
+        if min_cgpa not in (None, ""):
+            if item["latest_cgpa"] is None or item["latest_cgpa"] < float(min_cgpa):
+                continue
+        if max_backlogs not in (None, ""):
+            if item["active_backlogs"] > int(max_backlogs):
+                continue
+        if min_readiness not in (None, ""):
+            if item["placement_probability"] is None or item["placement_probability"] < float(min_readiness):
+                continue
+        if branch and branch not in (item["academic_branch"] or "").lower():
+            continue
+        if required_skill:
+            skills_lower = [str(sk).lower() for sk in (item.get("technical_skills") or [])]
+            if not any(required_skill in sk for sk in skills_lower):
+                continue
+        eligible.append(item)
+
+    eligible.sort(key=lambda r: (r["latest_cgpa"] or 0.0, r["placement_probability"] or 0.0), reverse=True)
+    return {"eligible_students": eligible, "total": len(eligible)}
+
+
+# ── Mentor Notes ──────────────────────────────────────────────────────────────
+
+def list_mentor_notes(student_id: int) -> List[Dict[str, Any]]:
+    rows = (
+        MentorNote.query.filter_by(student_id=student_id)
+        .order_by(MentorNote.created_at.desc(), MentorNote.note_id.desc())
+        .all()
+    )
+    return [r.to_dict() for r in rows]
+
+
+def add_mentor_note(student_id: int, admin_user: User, data: Dict[str, Any]) -> Dict[str, Any]:
+    student = db.session.get(User, student_id)
+    if not student or (student.role or "student").lower() != "student":
+        raise ValueError("Student not found")
+
+    note_text = str(data.get("note_text") or "").strip()
+    if not note_text:
+        raise ValueError("note_text is required")
+
+    category = str(data.get("category") or "General").strip()[:50]
+    note = MentorNote(
+        student_id=student_id,
+        admin_id=admin_user.student_id,
+        admin_name=admin_user.full_name,
+        category=category,
+        note_text=note_text,
+    )
+    db.session.add(note)
+    db.session.commit()
+    return note.to_dict()
+
+
+def delete_mentor_note(note_id: int) -> None:
+    note = db.session.get(MentorNote, note_id)
+    if not note:
+        raise ValueError("Mentor note not found")
+    db.session.delete(note)
+    db.session.commit()
+
+
+# ── Announcements ─────────────────────────────────────────────────────────────
+
+def list_announcements(active_only: bool = False) -> List[Dict[str, Any]]:
+    q = Announcement.query
+    if active_only:
+        q = q.filter_by(is_active=True)
+    rows = q.order_by(Announcement.created_at.desc(), Announcement.announcement_id.desc()).limit(50).all()
+    return [r.to_dict() for r in rows]
+
+
+def create_announcement(admin_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
+    title = str(data.get("title") or "").strip()
+    message = str(data.get("message") or "").strip()
+    if not title or not message:
+        raise ValueError("title and message are required")
+
+    priority = str(data.get("priority") or "info").strip().lower()
+    if priority not in {"info", "drive", "urgent"}:
+        priority = "info"
+
+    ann = Announcement(
+        title=title[:200],
+        message=message,
+        priority=priority,
+        created_by_id=admin_id,
+        is_active=True,
+    )
+    db.session.add(ann)
+    db.session.commit()
+    return ann.to_dict()
+
+
+def delete_announcement(announcement_id: int) -> None:
+    ann = db.session.get(Announcement, announcement_id)
+    if not ann:
+        raise ValueError("Announcement not found")
+    db.session.delete(ann)
+    db.session.commit()

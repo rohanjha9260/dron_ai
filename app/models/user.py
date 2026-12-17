@@ -39,6 +39,9 @@ class User(db.Model):
     is_active = db.Column(db.Boolean, default=True, server_default="1", nullable=False)
     cohort_year = db.Column(db.Integer, nullable=True)
     academic_branch = db.Column(db.String(100), nullable=True)
+    placement_status = db.Column(db.String(30), default="Unplaced", server_default="Unplaced", nullable=False)
+    placed_company = db.Column(db.String(150), nullable=True)
+    placed_package_lpa = db.Column(db.Float, nullable=True)
 
     # ── Timestamps ─────────────────────────────────────────────────────────────
     created_at = db.Column(
@@ -103,6 +106,9 @@ class User(db.Model):
             "is_active": bool(self.is_active) if self.is_active is not None else True,
             "cohort_year": self.cohort_year,
             "academic_branch": self.academic_branch,
+            "placement_status": self.placement_status or "Unplaced",
+            "placed_company": self.placed_company,
+            "placed_package_lpa": self.placed_package_lpa,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
             "last_login_at": self.last_login_at.isoformat() if self.last_login_at else None,

@@ -62,6 +62,9 @@ def create_app(config_name="development"):
             SkillVector,
             MLPrediction,
             PlatformSetting,
+            MentorNote,
+            AdminAuditLog,
+            Announcement,
             ensure_schema_columns,
         )
         db.create_all()
